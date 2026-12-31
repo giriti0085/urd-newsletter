@@ -1,0 +1,634 @@
+#!/usr/bin/env python3
+"""정비사업 아침 뉴스레터 자동 수집 및 정적 HTML 생성 스크립트.
+
+국토교통부(molit.go.kr)와 서울특별시(opengov.seoul.go.kr, news.seoul.go.kr)
+보도자료 중 정비사업 관련 키워드가 포함된 항목을 수집합니다.
+공식 사이트가 해외 IP(GitHub Actions 등)를 차단하거나 응답하지 않을 경우
+대한민국 정책브리핑(korea.kr) RSS 및 보도자료 페이지로 자동 폴백합니다.
+
+사용법:
+    python fetch_briefing.py              # 수집 + data/briefings.json 누적 + index.html 생성
+    python fetch_briefing.py --dry-run    # 실제 파일 덮어쓰기 없이 수집/필터/렌더링 테스트
+    python fetch_briefing.py --render-only # 네트워크 요청 없이 기존 JSON으로 index.html만 재생성
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import urljoin
+
+try:
+    import requests
+except ImportError:  # pragma: no cover
+    requests = None
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:  # pragma: no cover
+    BeautifulSoup = None
+
+try:
+    import feedparser
+except ImportError:  # pragma: no cover
+    feedparser = None
+
+# ---------------------------------------------------------------------------
+# 경로 및 기본 설정
+# ---------------------------------------------------------------------------
+BASE_DIR = Path(__file__).resolve().parent
+DATA_PATH = BASE_DIR / "data" / "briefings.json"
+TEMPLATE_PATH = BASE_DIR / "templates" / "index.html"
+OUTPUT_HTML_PATH = BASE_DIR / "index.html"
+
+KST = timezone(timedelta(hours=9))
+RETENTION_DAYS = 30
+REQUEST_TIMEOUT = 12
+WEEKDAY_KO = ("월", "화", "수", "목", "금", "토", "일")
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7",
+}
+
+# 공식 보도자료 게시판 주소 (개별 원문 URL 미확인 시 폴백 링크)
+BOARD_URLS = {
+    "국토교통부": "https://www.molit.go.kr/USR/NEWS/m_71/lst.jsp",
+    "서울특별시": "https://opengov.seoul.go.kr/press/list",
+    "정책브리핑": "https://www.korea.kr/briefing/pressReleaseList.do",
+}
+
+# 대체 공식 RSS 목록 (대한민국 정책브리핑)
+KOREA_KR_RSS_URLS = [
+    "https://www.korea.kr/rss/pressrelease.xml",
+    "https://www.korea.kr/rss/policy.xml",
+]
+
+# 정비사업 키워드 필터
+KEYWORDS = [
+    "정비사업",
+    "재개발",
+    "재건축",
+    "도시정비",
+    "신속통합기획",
+    "신통기획",
+    "모아타운",
+    "모아주택",
+    "도심복합개발",
+    "도심공공주택",
+    "주택공급",
+    "주거환경",
+    "정비구역",
+    "재정비",
+    "노후계획도시",
+    "가로주택",
+    "소규모주택정비",
+    "역세권",
+    "안전진단",
+    "재건축초과이익",
+    "분양가상한제",
+    "사업시행",
+    "관리처분",
+]
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger("urban_renewal_briefing")
+
+
+# ---------------------------------------------------------------------------
+# 공통 유틸리티
+# ---------------------------------------------------------------------------
+def now_kst() -> datetime:
+    return datetime.now(KST)
+
+
+def format_kst(dt: datetime | None = None) -> str:
+    return (dt or now_kst()).strftime("%Y-%m-%d %H:%M KST")
+
+
+def format_date_label(date_str: str) -> str:
+    """'YYYY-MM-DD' -> 'M/D(요일)' 형식."""
+    try:
+        dt = datetime.strptime(date_str, "%Y-%m-%d")
+        return f"{dt.month}/{dt.day}({WEEKDAY_KO[dt.weekday()]})"
+    except ValueError:
+        return date_str
+
+
+def normalize_whitespace(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "")).strip()
+
+
+def normalize_title_key(title: str) -> str:
+    return re.sub(r"[^0-9A-Za-z가-힣]", "", (title or "").lower())
+
+
+def strip_html(raw_html: str) -> str:
+    if not raw_html:
+        return ""
+    if BeautifulSoup is not None:
+        return normalize_whitespace(BeautifulSoup(raw_html, "html.parser").get_text(" "))
+    return normalize_whitespace(re.sub(r"<[^>]+>", " ", raw_html))
+
+
+def match_keywords(*texts: str) -> list[str]:
+    joined = " ".join(t or "" for t in texts)
+    matched: list[str] = []
+    for kw in KEYWORDS:
+        if kw in joined and kw not in matched:
+            matched.append(kw)
+    return matched
+
+
+def parse_date_string(raw: str) -> str:
+    """다양한 한국어/영문 날짜 표기를 'YYYY-MM-DD'로 정규화."""
+    if not raw:
+        return now_kst().strftime("%Y-%m-%d")
+    match = re.search(r"(20\d{2})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})", raw)
+    if match:
+        y, m, d = match.groups()
+        return f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
+    return now_kst().strftime("%Y-%m-%d")
+
+
+def make_item_id(agency: str, date_str: str, title: str) -> str:
+    digest = hashlib.sha1(f"{agency}|{date_str}|{normalize_title_key(title)}".encode("utf-8")).hexdigest()[:12]
+    return f"{agency[:2]}-{date_str.replace('-', '')}-{digest}"
+
+
+def build_summary(raw_summary: str, agency: str, department: str, matched_kws: list[str], link_type: str) -> str:
+    """2~4줄 분량의 깔끔한 요약 텍스트 생성."""
+    cleaned = normalize_whitespace(raw_summary)
+    if len(cleaned) >= 40:
+        clipped = cleaned[:260].rstrip()
+        if len(cleaned) > 260:
+            clipped += "…"
+        lines = [clipped]
+    else:
+        kw_text = ", ".join(matched_kws[:4]) if matched_kws else "정비사업"
+        dept_text = department or agency
+        lines = [
+            f"{agency}({dept_text})에서 발표한 {kw_text} 관련 보도자료입니다.",
+        ]
+    if link_type == "direct":
+        lines.append("아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.")
+    else:
+        lines.append("개별 원문 URL이 확인되지 않아 해당 기관의 공식 보도자료 게시판으로 연결됩니다.")
+    return "\n".join(lines)
+
+
+def create_item(
+    *,
+    agency: str,
+    department: str,
+    title: str,
+    date_str: str,
+    raw_summary: str,
+    keywords: list[str],
+    link: str,
+    link_type: str,
+    source: str,
+) -> dict[str, Any]:
+    clean_title = normalize_whitespace(title)
+    clean_dept = normalize_whitespace(department) or agency
+    clean_link = (link or "").strip()
+    resolved_link_type = link_type if clean_link.startswith("http") else "board"
+    if not clean_link.startswith("http"):
+        clean_link = BOARD_URLS.get(agency, BOARD_URLS["정책브리핑"])
+
+    return {
+        "id": make_item_id(agency, date_str, clean_title),
+        "agency": agency,
+        "department": clean_dept,
+        "title": clean_title,
+        "date": date_str,
+        "summary": build_summary(raw_summary, agency, clean_dept, keywords, resolved_link_type),
+        "keywords": keywords[:6],
+        "link_type": resolved_link_type,
+        "link": clean_link,
+        "source": source,
+        "fetched_at": format_kst(),
+    }
+
+
+def safe_get(url: str) -> requests.Response | None:
+    if requests is None:
+        logger.warning("requests 패키지가 설치되어 있지 않습니다.")
+        return None
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        if not resp.encoding or resp.encoding.lower() in {"iso-8859-1", "latin-1"}:
+            resp.encoding = resp.apparent_encoding or "utf-8"
+        return resp
+    except Exception as exc:
+        logger.warning("요청 실패 (%s): %s", url, exc)
+        return None
+
+
+# ---------------------------------------------------------------------------
+# 1차 공식 수집기: 국토교통부 / 서울특별시
+# ---------------------------------------------------------------------------
+def fetch_molit_official() -> list[dict[str, Any]]:
+    """국토교통부 보도자료 게시판 스크래핑."""
+    if BeautifulSoup is None:
+        return []
+
+    url = BOARD_URLS["국토교통부"]
+    resp = safe_get(url)
+    if resp is None:
+        return []
+
+    items: list[dict[str, Any]] = []
+    soup = BeautifulSoup(resp.text, "html.parser")
+    rows = soup.select("table.bd_tbl tbody tr, table tbody tr")
+
+    for row in rows:
+        link_el = row.select_one("td.bd_title a, a[href*='dtl.jsp']")
+        if not link_el:
+            continue
+        title = normalize_whitespace(link_el.get_text(" "))
+        if not title:
+            continue
+        row_text = normalize_whitespace(row.get_text(" "))
+        kws = match_keywords(title, row_text)
+        if not kws:
+            continue
+
+        href = (link_el.get("href") or "").strip()
+        full_link = urljoin(url, href) if href and not href.startswith("javascript") else url
+        link_type = "direct" if full_link != url and "dtl.jsp" in full_link else "board"
+        date_str = parse_date_string(row_text)
+
+        # 부서명 추출 시도 (td 중 한글 부서 키워드가 있는 셀)
+        department = "국토교통부"
+        for td in row.select("td"):
+            txt = normalize_whitespace(td.get_text(" "))
+            if any(token in txt for token in ("과", "실", "국", "단")) and len(txt) <= 25 and txt != title:
+                department = txt
+                break
+
+        items.append(
+            create_item(
+                agency="국토교통부",
+                department=department,
+                title=title,
+                date_str=date_str,
+                raw_summary="",
+                keywords=kws,
+                link=full_link,
+                link_type=link_type,
+                source="국토교통부 공식 보도자료",
+            )
+        )
+
+    logger.info("국토교통부 공식 게시판 수집: %d건", len(items))
+    return items
+
+
+def fetch_seoul_opengov() -> list[dict[str, Any]]:
+    """서울특별시 정보소통광장 보도자료 수집."""
+    if BeautifulSoup is None:
+        return []
+
+    url = BOARD_URLS["서울특별시"]
+    resp = safe_get(url)
+    if resp is None:
+        return []
+
+    items: list[dict[str, Any]] = []
+    soup = BeautifulSoup(resp.text, "html.parser")
+    rows = soup.select("table tbody tr, ul.board-list li")
+
+    for row in rows:
+        link_el = row.select_one("a")
+        if not link_el:
+            continue
+        title = normalize_whitespace(link_el.get_text(" "))
+        if len(title) < 6:
+            continue
+        row_text = normalize_whitespace(row.get_text(" "))
+        kws = match_keywords(title, row_text)
+        if not kws:
+            continue
+
+        href = (link_el.get("href") or "").strip()
+        full_link = urljoin(url, href) if href and not href.startswith("javascript") else url
+        link_type = "direct" if full_link != url else "board"
+        date_str = parse_date_string(row_text)
+
+        department = "서울특별시"
+        for td in row.select("td"):
+            txt = normalize_whitespace(td.get_text(" "))
+            if any(token in txt for token in ("과", "관", "국", "본부", "실")) and len(txt) <= 30 and txt != title:
+                department = txt
+                break
+
+        items.append(
+            create_item(
+                agency="서울특별시",
+                department=department,
+                title=title,
+                date_str=date_str,
+                raw_summary="",
+                keywords=kws,
+                link=full_link,
+                link_type=link_type,
+                source="서울특별시 정보소통광장",
+            )
+        )
+
+    logger.info("서울특별시 정보소통광장 수집: %d건", len(items))
+    return items
+
+
+def fetch_seoul_news() -> list[dict[str, Any]]:
+    """서울특별시 분야별 새소식(news.seoul.go.kr) 보조 수집."""
+    if BeautifulSoup is None:
+        return []
+
+    urls = [
+        "https://news.seoul.go.kr/citybuild/news-all",
+        "https://news.seoul.go.kr/gov/news-all",
+    ]
+    items: list[dict[str, Any]] = []
+
+    for url in urls:
+        resp = safe_get(url)
+        if resp is None:
+            continue
+        soup = BeautifulSoup(resp.text, "html.parser")
+        for item_el in soup.select("div.item, ul.list li, article"):
+            link_el = item_el.select_one("a[href*='archives'], a")
+            if not link_el:
+                continue
+            title = normalize_whitespace(link_el.get_text(" "))
+            if len(title) < 8:
+                continue
+            block_text = normalize_whitespace(item_el.get_text(" "))
+            kws = match_keywords(title, block_text)
+            if not kws:
+                continue
+            href = (link_el.get("href") or "").strip()
+            full_link = urljoin(url, href) if href and not href.startswith("javascript") else url
+            link_type = "direct" if "archives" in full_link or full_link != url else "board"
+            date_str = parse_date_string(block_text)
+
+            items.append(
+                create_item(
+                    agency="서울특별시",
+                    department="서울특별시",
+                    title=title,
+                    date_str=date_str,
+                    raw_summary=block_text,
+                    keywords=kws,
+                    link=full_link,
+                    link_type=link_type,
+                    source="서울특별시 분야별 새소식",
+                )
+            )
+
+    logger.info("서울특별시 새소식 수집: %d건", len(items))
+    return items
+
+
+# ---------------------------------------------------------------------------
+# 2차 폴백 수집기: 대한민국 정책브리핑(korea.kr) RSS 및 보도자료 페이지
+# ---------------------------------------------------------------------------
+def fetch_korea_kr_rss() -> list[dict[str, Any]]:
+    """대한민국 정책브리핑 공식 RSS에서 국토교통부·서울시 관련 정비사업 기사 수집."""
+    if feedparser is None:
+        logger.warning("feedparser 패키지가 설치되어 있지 않습니다.")
+        return []
+
+    items: list[dict[str, Any]] = []
+    for rss_url in KOREA_KR_RSS_URLS:
+        resp = safe_get(rss_url)
+        if resp is None:
+            continue
+        try:
+            feed = feedparser.parse(resp.content)
+        except Exception as exc:
+            logger.warning("RSS 파싱 실패 (%s): %s", rss_url, exc)
+            continue
+
+        for entry in getattr(feed, "entries", []):
+            title = normalize_whitespace(getattr(entry, "title", ""))
+            summary_raw = strip_html(getattr(entry, "summary", "") or getattr(entry, "description", ""))
+            author = normalize_whitespace(getattr(entry, "author", ""))
+            if not title:
+                continue
+
+            combined = f"{title} {summary_raw} {author}"
+            kws = match_keywords(combined)
+            if not kws:
+                continue
+
+            if "서울" in combined:
+                agency = "서울특별시"
+                department = author or "서울특별시 (정책브리핑 연동)"
+            else:
+                # 정책브리핑 RSS는 중앙부처 중심이므로 국토부 우선 분류
+                if not any(tag in combined for tag in ("국토교통부", "국토부", "재건축", "재개발", "도심복합", "주택공급", "정비사업")):
+                    continue
+                agency = "국토교통부"
+                department = author or "국토교통부 (정책브리핑 연동)"
+
+            link = (getattr(entry, "link", "") or "").strip()
+            pub_raw = getattr(entry, "published", "") or getattr(entry, "updated", "")
+            date_str = parse_date_string(pub_raw)
+
+            items.append(
+                create_item(
+                    agency=agency,
+                    department=department,
+                    title=title,
+                    date_str=date_str,
+                    raw_summary=summary_raw,
+                    keywords=kws,
+                    link=link or BOARD_URLS["정책브리핑"],
+                    link_type="direct" if link.startswith("http") else "board",
+                    source="대한민국 정책브리핑 RSS",
+                )
+            )
+
+    logger.info("대한민국 정책브리핑 RSS 수집: %d건", len(items))
+    return items
+
+
+# ---------------------------------------------------------------------------
+# 데이터 병합, 중복 제거, 30일 유지
+# ---------------------------------------------------------------------------
+def load_existing_data() -> dict[str, Any]:
+    if not DATA_PATH.exists():
+        return {"updated_at": format_kst(), "retention_days": RETENTION_DAYS, "days": []}
+    try:
+        return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    except Exception as exc:
+        logger.warning("기존 데이터 로드 실패, 새로 시작합니다: %s", exc)
+        return {"updated_at": format_kst(), "retention_days": RETENTION_DAYS, "days": []}
+
+
+def merge_and_prune(existing: dict[str, Any], new_items: list[dict[str, Any]]) -> tuple[dict[str, Any], int]:
+    """기존 날짜별 데이터에 새 항목을 병합하고 중복 제거 및 최근 30일 유지."""
+    cutoff_date = (now_kst() - timedelta(days=RETENTION_DAYS - 1)).strftime("%Y-%m-%d")
+    by_date: dict[str, list[dict[str, Any]]] = {}
+    seen_keys: set[tuple[str, str, str]] = set()
+    seen_links: set[str] = set()
+
+    def register(date_str: str, item: dict[str, Any]) -> bool:
+        if date_str < cutoff_date:
+            return False
+        key = (date_str, item.get("agency", ""), normalize_title_key(item.get("title", "")))
+        link = (item.get("link") or "").strip()
+        is_board_link = item.get("link_type") == "board" or link in BOARD_URLS.values()
+
+        if key in seen_keys:
+            return False
+        if link and not is_board_link and link in seen_links:
+            return False
+
+        seen_keys.add(key)
+        if link and not is_board_link:
+            seen_links.add(link)
+        by_date.setdefault(date_str, []).append(item)
+        return True
+
+    for day in existing.get("days", []):
+        d_str = day.get("date", "")
+        for item in day.get("items", []):
+            register(d_str, item)
+
+    added_count = 0
+    for raw_item in new_items:
+        d_str = raw_item.pop("date", now_kst().strftime("%Y-%m-%d"))
+        if register(d_str, raw_item):
+            added_count += 1
+
+    sorted_days = [
+        {
+            "date": d_str,
+            "label": format_date_label(d_str),
+            "items": by_date[d_str],
+        }
+        for d_str in sorted(by_date.keys(), reverse=True)
+    ]
+
+    merged = {
+        "updated_at": format_kst(),
+        "retention_days": RETENTION_DAYS,
+        "days": sorted_days,
+    }
+    return merged, added_count
+
+
+# ---------------------------------------------------------------------------
+# 정적 HTML 렌더링
+# ---------------------------------------------------------------------------
+def render_html(data: dict[str, Any]) -> str:
+    if not TEMPLATE_PATH.exists():
+        raise FileNotFoundError(f"템플릿 파일을 찾을 수 없습니다: {TEMPLATE_PATH}")
+
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    # </script> 이스케이프 처리로 안전한 JSON 임베드
+    json_payload = json.dumps(data, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    html = template.replace("__BRIEFING_DATA_JSON__", json_payload)
+    html = html.replace("__UPDATED_AT__", str(data.get("updated_at", format_kst())))
+    return html
+
+
+def save_outputs(data: dict[str, Any], html: str) -> None:
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DATA_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    OUTPUT_HTML_PATH.write_text(html, encoding="utf-8")
+    logger.info("저장 완료: %s, %s", DATA_PATH.relative_to(BASE_DIR), OUTPUT_HTML_PATH.relative_to(BASE_DIR))
+
+
+# ---------------------------------------------------------------------------
+# 메인 실행
+# ---------------------------------------------------------------------------
+def collect_all() -> list[dict[str, Any]]:
+    collected: list[dict[str, Any]] = []
+
+    molit_items = fetch_molit_official()
+    collected.extend(molit_items)
+
+    seoul_items = fetch_seoul_opengov()
+    if not seoul_items:
+        seoul_items = fetch_seoul_news()
+    collected.extend(seoul_items)
+
+    # 국토부 또는 서울시 중 하나라도 비어 있으면 공식 대체 피드(korea.kr RSS) 실행
+    if not molit_items or not seoul_items:
+        logger.info("일부 공식 사이트 수집 결과가 비어 있어 대한민국 정책브리핑 RSS 폴백을 시도합니다.")
+        collected.extend(fetch_korea_kr_rss())
+
+    return collected
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="정비사업 아침 뉴스레터 수집 및 렌더링 스크립트")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="파일을 덮어쓰지 않고 수집·병합·HTML 렌더링 검증만 수행합니다.",
+    )
+    parser.add_argument(
+        "--render-only",
+        action="store_true",
+        help="외부 사이트 수집을 건너뛰고 기존 data/briefings.json으로 index.html만 생성합니다.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    existing = load_existing_data()
+
+    if args.render_only:
+        logger.info("렌더링 전용 모드(--render-only)로 index.html을 생성합니다.")
+        html = render_html(existing)
+        if args.dry_run:
+            logger.info("[DRY-RUN] 렌더링 길이: %d bytes (파일 미저장)", len(html.encode("utf-8")))
+        else:
+            OUTPUT_HTML_PATH.write_text(html, encoding="utf-8")
+            logger.info("index.html 생성 완료: %s", OUTPUT_HTML_PATH)
+        return 0
+
+    new_items = collect_all()
+    merged, added_count = merge_and_prune(existing, new_items)
+    html = render_html(merged)
+
+    total_days = len(merged.get("days", []))
+    total_items = sum(len(d.get("items", [])) for d in merged.get("days", []))
+    logger.info("집계 결과: 신규 추가 %d건 / 총 %d일 %d건", added_count, total_days, total_items)
+
+    if args.dry_run:
+        logger.info("[DRY-RUN] 파일 저장 생략 (렌더링 HTML 크기: %d bytes)", len(html.encode("utf-8")))
+        return 0
+
+    if added_count > 0 or not OUTPUT_HTML_PATH.exists():
+        save_outputs(merged, html)
+    else:
+        logger.info("신규 보도자료가 없어 기존 data/briefings.json과 index.html을 유지합니다.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

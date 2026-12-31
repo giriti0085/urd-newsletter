@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>정비사업 아침 뉴스레터</title>
+  <meta name="description" content="국토교통부·서울특별시 정비사업, 재개발, 재건축, 신속통합기획, 모아타운 보도자료를 매시간 자동 정리하는 뉴스레터">
+  <meta name="theme-color" content="#1e3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="정비뉴스레터">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a5f'/%3E%3Cpath d='M16 48V24l12-8 12 8v24H16zm24 0V30l8-5v23h-8z' fill='%23f59e0b'/%3E%3Crect x='22' y='28' width='4' height='5' fill='%231e3a5f'/%3E%3Crect x='30' y='28' width='4' height='5' fill='%231e3a5f'/%3E%3Crect x='22' y='37' width='4' height='5' fill='%231e3a5f'/%3E%3Crect x='30' y='37' width='4' height='5' fill='%231e3a5f'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --navy: #1e3a5f;
+      --navy-dark: #152b47;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --text-subtle: #6b7280;
+      --border: #e5e7eb;
+      --seoul-bg: #eff6ff;
+      --seoul-text: #1d4ed8;
+      --seoul-border: #bfdbfe;
+      --molit-bg: #ecfdf5;
+      --molit-text: #047857;
+      --molit-border: #a7f3d0;
+      --direct-bg: #eef2ff;
+      --direct-text: #3730a3;
+      --board-bg: #fffbeb;
+      --board-text: #b45309;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #274c77 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 26px 24px;
+      box-shadow: 0 8px 24px rgba(30, 58, 95, 0.18);
+      margin-bottom: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .updated-badge {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    header.hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 4.5vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    header.hero p {
+      margin: 0;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    section.controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      margin: 0 0 8px;
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+      margin-bottom: 12px;
+    }
+
+    .date-card {
+      flex: 0 0 auto;
+      min-width: 92px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .date-card:hover {
+      border-color: var(--navy);
+    }
+
+    .date-card.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .date-card .date-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .date-card .date-count {
+      display: block;
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    .filter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .agency-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .pill-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+
+    .search-box {
+      flex: 1 1 200px;
+      max-width: 280px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--navy);
+      background: #ffffff;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-subtle);
+      margin: 0 4px 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .day-group {
+      margin-bottom: 24px;
+    }
+
+    .day-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0 0 10px 4px;
+    }
+
+    .day-heading span.sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-subtle);
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .card-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    article.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    article.card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 1행: 기관/부서 + 기사 제목 */
+    .card-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .agency-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .agency-seoul {
+      background: var(--seoul-bg);
+      color: var(--seoul-text);
+      border-color: var(--seoul-border);
+    }
+
+    .agency-molit {
+      background: var(--molit-bg);
+      color: var(--molit-text);
+      border-color: var(--molit-border);
+    }
+
+    .dept-text {
+      font-size: 12px;
+      color: var(--text-subtle);
+      font-weight: 500;
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    /* 2행: 2~4줄 요약 + 키워드 */
+    .card-summary {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: var(--text-muted);
+      white-space: pre-line;
+      line-height: 1.65;
+      background: var(--surface-soft);
+      border-left: 3px solid #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .keyword-tag {
+      font-size: 11px;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    /* 3행: 링크 유형 배지 + 외부 링크 버튼 */
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .link-type-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .link-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .badge-direct {
+      background: var(--direct-bg);
+      color: var(--direct-text);
+    }
+
+    .badge-board {
+      background: var(--board-bg);
+      color: var(--board-text);
+    }
+
+    .source-text {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--navy);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+
+    .cta-link:hover {
+      background: var(--navy-dark);
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-subtle);
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-subtle);
+      line-height: 1.7;
+    }
+
+    footer a {
+      color: var(--navy);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 14px 12px 48px; }
+      header.hero { padding: 20px 18px; }
+      article.card { padding: 15px 16px; }
+      .search-box { max-width: 100%; }
+      .cta-link { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="brand-tag">아침 브리핑 · 자동 갱신</span>
+        <span class="updated-badge" id="updated-at">최근 갱신: 2026-12-31 09:00 KST</span>
+      </div>
+      <h1>정비사업 아침 뉴스레터</h1>
+      <p>국토교통부 · 서울특별시 보도자료(재개발·재건축·신속통합기획·모아타운·도심복합개발·주택공급)를 매시간 자동으로 모아 보여줍니다.</p>
+    </header>
+
+    <section class="controls" aria-label="날짜 및 기관 필터">
+      <p class="control-label">날짜 선택</p>
+      <div class="date-strip" id="date-strip"></div>
+
+      <div class="filter-row">
+        <div class="agency-filters" id="agency-filters">
+          <button type="button" class="pill-btn active" data-agency="전체">전체</button>
+          <button type="button" class="pill-btn" data-agency="서울특별시">서울특별시</button>
+          <button type="button" class="pill-btn" data-agency="국토교통부">국토교통부</button>
+        </div>
+        <div class="search-box">
+          <input type="search" id="keyword-search" placeholder="키워드 검색 (예: 모아타운, 재건축)" aria-label="키워드 검색">
+        </div>
+      </div>
+    </section>
+
+    <div class="stats-bar">
+      <span id="result-summary">불러오는 중...</span>
+      <span>최근 30일 누적 보관</span>
+    </div>
+
+    <main id="briefing-list"></main>
+
+    <footer>
+      <div>공식 출처 바로가기:
+        <a href="https://opengov.seoul.go.kr/press/list" target="_blank" rel="noopener noreferrer">서울특별시 보도자료</a> ·
+        <a href="https://www.molit.go.kr/USR/NEWS/m_71/lst.jsp" target="_blank" rel="noopener noreferrer">국토교통부 보도자료</a> ·
+        <a href="https://www.korea.kr/briefing/pressReleaseList.do" target="_blank" rel="noopener noreferrer">대한민국 정책브리핑</a>
+      </div>
+      <div>GitHub Actions &amp; GitHub Pages 기반 자동 정적 웹페이지</div>
+    </footer>
+  </div>
+
+  <script id="briefing-data" type="application/json">{
+  "updated_at": "2026-12-31 09:00 KST",
+  "retention_days": 30,
+  "days": [
+    {
+      "date": "2026-12-31",
+      "label": "12/31(목)",
+      "items": [
+        {
+          "id": "sample-seoul-20261231-01",
+          "agency": "서울특별시",
+          "department": "주택실 신속통합기획과",
+          "title": "[샘플] 신속통합기획 재개발·재건축 후보지 및 정비구역 지정 추진 현황 안내",
+          "summary": "서울특별시가 연말 기준 신속통합기획을 통해 추진 중인 주요 재개발·재건축 구역의 행정 절차와 주민 소통 일정을 안내합니다.\n신규 수집 전 화면 구성을 확인할 수 있도록 포함된 초기 샘플 항목입니다.\n최신 원문은 아래 서울시 정보소통광장 보도자료 게시판에서 직접 확인하실 수 있습니다.",
+          "keywords": [
+            "신속통합기획",
+            "재개발",
+            "재건축",
+            "정비구역"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "서울특별시 공식 게시판(샘플)",
+          "fetched_at": "2026-12-31 09:00 KST"
+        },
+        {
+          "id": "sample-molit-20261231-01",
+          "agency": "국토교통부",
+          "department": "주택토지실 주택정비과",
+          "title": "[샘플] 도심복합개발 및 정비사업 제도 개선 관련 보도자료 확인 안내",
+          "summary": "국토교통부가 발표하는 재건축·재개발 절차 합리화, 도심복합개발 지원 및 주택공급 확대 관련 최신 보도자료를 매시간 자동 확인합니다.\n초기 업로드 직후 화면 확인을 위한 샘플 항목이며, GitHub Actions 실행 후 자동 수집 기사가 누적됩니다.\n세부 내용과 첨부파일은 국토교통부 공식 보도자료 게시판에서 확인해 주세요.",
+          "keywords": [
+            "도심복합개발",
+            "정비사업",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://www.molit.go.kr/USR/NEWS/m_71/lst.jsp",
+          "source": "국토교통부 공식 게시판(샘플)",
+          "fetched_at": "2026-12-31 09:00 KST"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "label": "12/30(수)",
+      "items": [
+        {
+          "id": "sample-seoul-20261230-01",
+          "agency": "서울특별시",
+          "department": "주택실 주거환경개선과",
+          "title": "[샘플] 모아타운·모아주택 관리계획 심의 및 사업 지원 동향 안내",
+          "summary": "노후 저층주거지 정비를 위한 모아타운 관리계획 통합심의 및 모아주택 사업성 보완 지원 소식을 모아 제공하는 영역입니다.\n기관 필터 버튼으로 서울특별시·국토교통부 보도자료를 따로 모아볼 수 있습니다.\n공식 발표 원문은 아래 서울시 분야별 새소식 페이지에서 확인하세요.",
+          "keywords": [
+            "모아타운",
+            "도시정비",
+            "주택공급"
+          ],
+          "link_type": "direct",
+          "link": "https://news.seoul.go.kr/gov/news-all",
+          "source": "서울특별시 새소식(샘플)",
+          "fetched_at": "2026-12-30 09:00 KST"
+        },
+        {
+          "id": "sample-molit-20261230-01",
+          "agency": "국토교통부",
+          "department": "대변인실 (대한민국 정책브리핑)",
+          "title": "[샘플] 국토부 공식 사이트 접근 제한 시 대한민국 정책브리핑 자동 폴백 예시",
+          "summary": "GitHub Actions 서버(해외 IP)에서 국토교통부·서울시 홈페이지 접근이 차단될 경우, 자동으로 대한민국 정책브리핑(korea.kr) 보도자료 피드를 조회해 누락을 줄입니다.\n'보도자료 게시판' 배지는 개별 원문 URL 대신 기관 공식 목록으로 연결됨을 뜻합니다.\n원문은 아래 정책브리핑 보도자료 페이지에서 바로 확인할 수 있습니다.",
+          "keywords": [
+            "재개발",
+            "재건축",
+            "도시정비"
+          ],
+          "link_type": "board",
+          "link": "https://www.korea.kr/briefing/pressReleaseList.do",
+          "source": "대한민국 정책브리핑(샘플)",
+          "fetched_at": "2026-12-30 09:00 KST"
+        }
+      ]
+    }
+  ]
+}</script>
+  <script>
+    (function () {
+      const dataEl = document.getElementById("briefing-data");
+      let briefingData = { updated_at: "", days: [] };
+      try {
+        briefingData = JSON.parse(dataEl.textContent);
+      } catch (e) {
+        console.error("뉴스레터 데이터 파싱 오류:", e);
+      }
+
+      const days = Array.isArray(briefingData.days) ? briefingData.days : [];
+      const state = {
+        selectedDate: "ALL",
+        selectedAgency: "전체",
+        query: ""
+      };
+
+      const dateStripEl = document.getElementById("date-strip");
+      const agencyFiltersEl = document.getElementById("agency-filters");
+      const searchInputEl = document.getElementById("keyword-search");
+      const listEl = document.getElementById("briefing-list");
+      const summaryEl = document.getElementById("result-summary");
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderDateStrip() {
+        const totalItems = days.reduce((acc, d) => acc + (d.items ? d.items.length : 0), 0);
+        const cards = [
+          `<button type="button" class="date-card ${state.selectedDate === "ALL" ? "active" : ""}" data-date="ALL">
+            <span class="date-label">전체 날짜</span>
+            <span class="date-count">${totalItems}건</span>
+          </button>`
+        ];
+
+        days.forEach((day) => {
+          const count = day.items ? day.items.length : 0;
+          cards.push(
+            `<button type="button" class="date-card ${state.selectedDate === day.date ? "active" : ""}" data-date="${escapeHtml(day.date)}">
+              <span class="date-label">${escapeHtml(day.label || day.date)}</span>
+              <span class="date-count">${count}건</span>
+            </button>`
+          );
+        });
+
+        dateStripEl.innerHTML = cards.join("");
+        dateStripEl.querySelectorAll(".date-card").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedDate = btn.getAttribute("data-date");
+            renderDateStrip();
+            renderBriefings();
+          });
+        });
+      }
+
+      function renderAgencyCounts() {
+        const baseDays = state.selectedDate === "ALL"
+          ? days
+          : days.filter((d) => d.date === state.selectedDate);
+        const baseItems = baseDays.flatMap((d) => d.items || []);
+
+        const counts = {
+          "전체": baseItems.length,
+          "서울특별시": baseItems.filter((i) => i.agency === "서울특별시").length,
+          "국토교통부": baseItems.filter((i) => i.agency === "국토교통부").length
+        };
+
+        agencyFiltersEl.querySelectorAll(".pill-btn").forEach((btn) => {
+          const agency = btn.getAttribute("data-agency");
+          btn.textContent = `${agency} (${counts[agency] || 0})`;
+          btn.classList.toggle("active", state.selectedAgency === agency);
+        });
+      }
+
+      function renderBriefings() {
+        renderAgencyCounts();
+        const q = state.query.trim().toLowerCase();
+        const targetDays = state.selectedDate === "ALL"
+          ? days
+          : days.filter((d) => d.date === state.selectedDate);
+
+        let shownCount = 0;
+        const sections = [];
+
+        targetDays.forEach((day) => {
+          const filtered = (day.items || []).filter((item) => {
+            if (state.selectedAgency !== "전체" && item.agency !== state.selectedAgency) {
+              return false;
+            }
+            if (q) {
+              const hay = [
+                item.title,
+                item.department,
+                item.summary,
+                item.agency,
+                (item.keywords || []).join(" ")
+              ].join(" ").toLowerCase();
+              return hay.includes(q);
+            }
+            return true;
+          });
+
+          if (filtered.length === 0) return;
+          shownCount += filtered.length;
+
+          const cardsHtml = filtered.map((item) => {
+            const agencyClass = item.agency === "서울특별시" ? "agency-seoul" : "agency-molit";
+            const isDirect = item.link_type === "direct";
+            const badgeClass = isDirect ? "badge-direct" : "badge-board";
+            const badgeLabel = isDirect ? "공식 원문" : "보도자료 게시판";
+            const buttonLabel = isDirect ? "공식 원문 보기 ↗" : "공식 게시판 열기 ↗";
+            const kws = (item.keywords || []).map((k) => `<span class="keyword-tag">#${escapeHtml(k)}</span>`).join("");
+
+            return `
+              <article class="card">
+                <div class="card-meta">
+                  <span class="agency-badge ${agencyClass}">${escapeHtml(item.agency)}</span>
+                  <span class="dept-text">${escapeHtml(item.department || item.agency)}</span>
+                </div>
+                <h2 class="card-title">${escapeHtml(item.title)}</h2>
+                <p class="card-summary">${escapeHtml(item.summary || "")}</p>
+                ${kws ? `<div class="keyword-list">${kws}</div>` : ""}
+                <div class="card-footer">
+                  <div class="link-type-group">
+                    <span class="link-badge ${badgeClass}">${badgeLabel}</span>
+                    ${item.source ? `<span class="source-text">${escapeHtml(item.source)}</span>` : ""}
+                  </div>
+                  <a class="cta-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${buttonLabel}</a>
+                </div>
+              </article>
+            `;
+          }).join("");
+
+          sections.push(`
+            <section class="day-group">
+              <h2 class="day-heading">${escapeHtml(day.label || day.date)} <span class="sub">${filtered.length}건</span></h2>
+              <div class="card-list">${cardsHtml}</div>
+            </section>
+          `);
+        });
+
+        summaryEl.textContent = `표시 중인 브리핑 ${shownCount}건`;
+
+        if (sections.length === 0) {
+          listEl.innerHTML = `<div class="empty-state">선택한 조건에 맞는 보도자료가 없습니다.<br>날짜나 기관 필터를 변경해 보세요.</div>`;
+        } else {
+          listEl.innerHTML = sections.join("");
+        }
+      }
+
+      agencyFiltersEl.querySelectorAll(".pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedAgency = btn.getAttribute("data-agency");
+          renderBriefings();
+        });
+      });
+
+      searchInputEl.addEventListener("input", (e) => {
+        state.query = e.target.value;
+        renderBriefings();
+      });
+
+      renderDateStrip();
+      renderBriefings();
+    })();
+  </script>
+</body>
+</html>
