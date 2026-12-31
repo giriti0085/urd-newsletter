@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 17:10 KST",
+  "updated_at": "2026-12-31 17:44 KST",
   "retention_days": 30,
   "days": [
     {
@@ -278,6 +278,21 @@
           "fetched_at": "2026-12-31 16:40 KST"
         },
         {
+          "id": "국토-20261230-4b5f08776f71",
+          "agency": "국토교통부",
+          "department": "국토교통부",
+          "title": "든든전세주택 900호 입주자 모집… ’27년 4,500호 공급 추진, 준공 후 미분양 아파트 최대 3천호 매입… 수도권 비규제지역까지 확대, 공공지원 민간임대주택 3천호 규모 민간제안 공모 착수",
+          "summary": "국토교통부(국토교통부) 관련 주택, 임대주택 소식입니다.\n공식 기관 보도자료 출처가 확인된 항목입니다.",
+          "keywords": [
+            "주택",
+            "임대주택"
+          ],
+          "link_type": "direct",
+          "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBlRXQzb2h0Wk9RdGN2djZ5OUVOTXJ6WGlYaW5pczVjVEhwMzNtN2F4dXpGWVNpd0JOTDRndUg5OFlCTWtpQ01IVHVUMWcwSzRxbE53cHBrYjN3MjU4eE54T3ZoazQ0OHJRSmllNktTVFJBOFV2dmxj?oc=5",
+          "source": "국토교통부 (Google News·공식)",
+          "fetched_at": "2026-12-31 17:44 KST"
+        },
+        {
           "id": "서울-20261230-3dc55ae6e3a1",
           "agency": "서울특별시",
           "department": "서울특별시 · 청년일보",
@@ -424,6 +439,20 @@
           "link": "https://opengov.seoul.go.kr/press/list",
           "source": "관련 보도: SK브로드밴드 회사소개 (Google News)",
           "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-8653a0e61ed3",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 마켓인",
+          "title": "도생·오피스텔 정보도 한 눈에…서울 주택정보 확대",
+          "summary": "서울특별시(서울특별시 · 마켓인) 관련 주택 소식입니다.\n언론 보도(마켓인) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 마켓인 (Google News)",
+          "fetched_at": "2026-12-31 17:44 KST"
         }
       ]
     },
