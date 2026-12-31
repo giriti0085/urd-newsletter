@@ -88,13 +88,23 @@ KOREA_KR_RSS_URLS = [
 
 # Google News RSS 검색 쿼리 (해외 IP에서도 정상 접속 가능)
 GOOGLE_NEWS_QUERIES = [
+    # 서울특별시: 포괄 쿼리 + 부서 전용 쿼리
     (
         "서울특별시",
         "(site:seoul.go.kr OR 서울시) (주택실 OR 도시공간본부 OR 도시계획 OR 주택 OR 정비 OR 재개발 OR 재건축)",
     ),
     (
+        "서울특별시",
+        '"서울시" ("주택실" OR "도시공간본부" OR "주택공급")',
+    ),
+    # 국토교통부: 포괄 쿼리 + 부서·보도자료 전용 쿼리
+    (
         "국토교통부",
         "(site:molit.go.kr OR 국토교통부) (주택토지실 OR 주택정책 OR 주택공급 OR 주택정비 OR 주택기금 OR 주택 OR 정비 OR 재개발 OR 재건축)",
+    ),
+    (
+        "국토교통부",
+        '"국토교통부" ("보도자료" OR "주택토지실" OR "주택정비정책과" OR "주택공급정책과" OR "주택기금과")',
     ),
 ]
 
@@ -161,7 +171,15 @@ def normalize_whitespace(text: str) -> str:
 
 
 def normalize_title_key(title: str) -> str:
-    return re.sub(r"[^0-9A-Za-z가-힣]", "", (title or "").lower())
+    cleaned = html_lib.unescape(title or "")
+    # 끝부분 언론사 접미사(" - 언론사") 제거
+    if " - " in cleaned:
+        head, tail = cleaned.rsplit(" - ", 1)
+        if head.strip() and tail.strip() and len(tail.strip()) <= 35:
+            cleaned = head
+    # 말줄임표(..., …) 및 공백·특수문자 제거 후 소문자 정규화
+    cleaned = cleaned.replace("…", "").replace("...", "")
+    return re.sub(r"[^0-9A-Za-z가-힣]", "", cleaned.lower())
 
 
 def strip_html(raw_html: str) -> str:
@@ -604,7 +622,7 @@ def _iter_rss_entries_from_xml(xml_bytes: bytes) -> list[dict[str, str]]:
     return entries
 
 
-def parse_google_news_xml(xml_bytes: bytes, agency: str, max_items: int = 15) -> list[dict[str, Any]]:
+def parse_google_news_xml(xml_bytes: bytes, agency: str, max_items: int = 40) -> list[dict[str, Any]]:
     """Google News RSS XML 바이트를 파싱해 뉴스레터 항목 리스트로 변환."""
     raw_entries = _iter_rss_entries_from_xml(xml_bytes)
     items: list[dict[str, Any]] = []
@@ -675,9 +693,36 @@ def parse_google_news_xml(xml_bytes: bytes, agency: str, max_items: int = 15) ->
     return items
 
 
-def fetch_google_news_rss(max_items_per_agency: int = 15) -> list[dict[str, Any]]:
-    """Google News RSS에서 국토교통부·서울특별시 정비사업 소식을 수집."""
-    all_items: list[dict[str, Any]] = []
+def deduplicate_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """URL 및 정규화 제목(공백·특수문자·말줄임·언론사 접미사 제거) 기준 중복 제거."""
+    deduped: list[dict[str, Any]] = []
+    seen_titles: set[tuple[str, str, str]] = set()
+    seen_urls: set[str] = set()
+
+    for item in items:
+        agency = item.get("agency", "")
+        date_str = item.get("date", "")
+        title_key = normalize_title_key(item.get("title", ""))
+        link = (item.get("link") or "").strip()
+        is_board = item.get("link_type") == "board" or link in BOARD_URLS.values()
+
+        if title_key and (agency, date_str, title_key) in seen_titles:
+            continue
+        if link and not is_board and link in seen_urls:
+            continue
+
+        if title_key:
+            seen_titles.add((agency, date_str, title_key))
+        if link and not is_board:
+            seen_urls.add(link)
+        deduped.append(item)
+
+    return deduped
+
+
+def fetch_google_news_rss(max_items_per_query: int = 40) -> list[dict[str, Any]]:
+    """Google News RSS에서 국토교통부·서울특별시 정비사업 소식을 쿼리별 최대 40건 수집."""
+    raw_items: list[dict[str, Any]] = []
     for agency, query in GOOGLE_NEWS_QUERIES:
         rss_url = (
             "https://news.google.com/rss/search"
@@ -686,10 +731,13 @@ def fetch_google_news_rss(max_items_per_agency: int = 15) -> list[dict[str, Any]
         resp = safe_get(rss_url, timeout=REQUEST_TIMEOUT)
         if resp is None:
             continue
-        parsed = parse_google_news_xml(resp.content, agency=agency, max_items=max_items_per_agency)
-        logger.info("Google News RSS 수집 (%s): %d건", agency, len(parsed))
-        all_items.extend(parsed)
-    return all_items
+        parsed = parse_google_news_xml(resp.content, agency=agency, max_items=max_items_per_query)
+        logger.info("Google News RSS 쿼리 수집 (%s): %d건", agency, len(parsed))
+        raw_items.extend(parsed)
+
+    deduped = deduplicate_items(raw_items)
+    logger.info("Google News RSS 중복 제거 후 합계: %d건 (원본 %d건)", len(deduped), len(raw_items))
+    return deduped
 
 
 # ---------------------------------------------------------------------------
