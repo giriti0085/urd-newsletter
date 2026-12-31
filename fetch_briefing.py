@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
-"""정비사업 아침 뉴스레터 자동 수집 및 정적 HTML 생성 스크립트.
+"""정비사업 아침 뉴스레터 자동 수집 및 정적 HTML 생성 스크립트 (Google News RSS 지원판).
 
 국토교통부(molit.go.kr)와 서울특별시(opengov.seoul.go.kr, news.seoul.go.kr)
 보도자료 중 정비사업 관련 키워드가 포함된 항목을 수집합니다.
-공식 사이트가 해외 IP(GitHub Actions 등)를 차단하거나 응답하지 않을 경우
-대한민국 정책브리핑(korea.kr) RSS 및 보도자료 페이지로 자동 폴백합니다.
+해외 IP(GitHub Actions 등) 방화벽으로 공식 사이트가 connect timeout 될 경우
+빠르게(5초) 넘기고 대한민국 정책브리핑(korea.kr) 및 Google News RSS를 수집합니다.
 
 사용법:
-    python fetch_briefing.py              # 수집 + data/briefings.json 누적 + index.html 생성
-    python fetch_briefing.py --dry-run    # 실제 파일 덮어쓰기 없이 수집/필터/렌더링 테스트
+    python fetch_briefing.py               # 수집 + data/briefings.json 누적 + index.html 생성
+    python fetch_briefing.py --dry-run     # 파일 덮어쓰기 없이 수집/필터/렌더링 테스트
     python fetch_briefing.py --render-only # 네트워크 요청 없이 기존 JSON으로 index.html만 재생성
 """
 
 from __future__ import annotations
 
 import argparse
+import email.utils
 import hashlib
+import html as html_lib
 import json
 import logging
 import re
 import sys
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import quote_plus, urljoin, urlparse
 
 try:
     import requests
@@ -50,7 +53,8 @@ OUTPUT_HTML_PATH = BASE_DIR / "index.html"
 
 KST = timezone(timedelta(hours=9))
 RETENTION_DAYS = 30
-REQUEST_TIMEOUT = 12
+# (connect timeout, read timeout): 방화벽 차단 시 불필요하게 오래 대기하지 않도록 5초로 단축
+REQUEST_TIMEOUT = (5, 8)
 WEEKDAY_KO = ("월", "화", "수", "목", "금", "토", "일")
 
 HEADERS = {
@@ -70,10 +74,28 @@ BOARD_URLS = {
     "정책브리핑": "https://www.korea.kr/briefing/pressReleaseList.do",
 }
 
+OFFICIAL_DOMAINS = (
+    "molit.go.kr",
+    "seoul.go.kr",
+    "korea.kr",
+)
+
 # 대체 공식 RSS 목록 (대한민국 정책브리핑)
 KOREA_KR_RSS_URLS = [
     "https://www.korea.kr/rss/pressrelease.xml",
     "https://www.korea.kr/rss/policy.xml",
+]
+
+# Google News RSS 검색 쿼리 (해외 IP에서도 정상 접속 가능)
+GOOGLE_NEWS_QUERIES = [
+    (
+        "국토교통부",
+        "(site:molit.go.kr OR 국토교통부) (정비사업 OR 재개발 OR 재건축 OR 주택공급 OR 도심복합 OR 공공임대)",
+    ),
+    (
+        "서울특별시",
+        "(site:seoul.go.kr OR 서울시) (정비사업 OR 재개발 OR 재건축 OR 신속통합기획 OR 모아타운 OR 도심복합개발)",
+    ),
 ]
 
 # 정비사업 키워드 필터
@@ -87,8 +109,10 @@ KEYWORDS = [
     "모아타운",
     "모아주택",
     "도심복합개발",
+    "도심복합",
     "도심공공주택",
     "주택공급",
+    "공공임대",
     "주거환경",
     "정비구역",
     "재정비",
@@ -142,9 +166,17 @@ def normalize_title_key(title: str) -> str:
 def strip_html(raw_html: str) -> str:
     if not raw_html:
         return ""
+    unescaped = html_lib.unescape(raw_html)
     if BeautifulSoup is not None:
-        return normalize_whitespace(BeautifulSoup(raw_html, "html.parser").get_text(" "))
-    return normalize_whitespace(re.sub(r"<[^>]+>", " ", raw_html))
+        return normalize_whitespace(BeautifulSoup(unescaped, "html.parser").get_text(" "))
+    return normalize_whitespace(re.sub(r"<[^>]+>", " ", unescaped))
+
+
+def is_official_url(url: str) -> bool:
+    if not url or not url.startswith(("http://", "https://")):
+        return False
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == dom or host.endswith("." + dom) for dom in OFFICIAL_DOMAINS)
 
 
 def match_keywords(*texts: str) -> list[str]:
@@ -157,13 +189,35 @@ def match_keywords(*texts: str) -> list[str]:
 
 
 def parse_date_string(raw: str) -> str:
-    """다양한 한국어/영문 날짜 표기를 'YYYY-MM-DD'로 정규화."""
+    """RFC 2822(RSS pubDate) 및 한국어/영문 날짜 표기를 KST 'YYYY-MM-DD'로 정규화."""
     if not raw:
         return now_kst().strftime("%Y-%m-%d")
+
+    # 1) RFC 2822 / Google News RSS pubDate 우선 파싱 (UTC/GMT -> KST 변환)
+    try:
+        dt = email.utils.parsedate_to_datetime(raw)
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(KST).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, IndexError):
+        pass
+
+    # 2) ISO 8601 형식 시도
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=KST)
+        return dt.astimezone(KST).strftime("%Y-%m-%d")
+    except ValueError:
+        pass
+
+    # 3) 일반 YYYY-MM-DD / YYYY.MM.DD / YYYY년 M월 D일 패턴
     match = re.search(r"(20\d{2})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})", raw)
     if match:
         y, m, d = match.groups()
         return f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
+
     return now_kst().strftime("%Y-%m-%d")
 
 
@@ -172,10 +226,17 @@ def make_item_id(agency: str, date_str: str, title: str) -> str:
     return f"{agency[:2]}-{date_str.replace('-', '')}-{digest}"
 
 
-def build_summary(raw_summary: str, agency: str, department: str, matched_kws: list[str], link_type: str) -> str:
+def build_summary(
+    raw_summary: str,
+    agency: str,
+    department: str,
+    matched_kws: list[str],
+    link_type: str,
+    note_line: str = "",
+) -> str:
     """2~4줄 분량의 깔끔한 요약 텍스트 생성."""
     cleaned = normalize_whitespace(raw_summary)
-    if len(cleaned) >= 40:
+    if len(cleaned) >= 35:
         clipped = cleaned[:260].rstrip()
         if len(cleaned) > 260:
             clipped += "…"
@@ -183,13 +244,14 @@ def build_summary(raw_summary: str, agency: str, department: str, matched_kws: l
     else:
         kw_text = ", ".join(matched_kws[:4]) if matched_kws else "정비사업"
         dept_text = department or agency
-        lines = [
-            f"{agency}({dept_text})에서 발표한 {kw_text} 관련 보도자료입니다.",
-        ]
-    if link_type == "direct":
+        lines = [f"{agency}({dept_text}) 관련 {kw_text} 소식입니다."]
+
+    if note_line:
+        lines.append(note_line)
+    elif link_type == "direct":
         lines.append("아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.")
     else:
-        lines.append("개별 원문 URL이 확인되지 않아 해당 기관의 공식 보도자료 게시판으로 연결됩니다.")
+        lines.append("개별 공식 원문 URL이 확인되지 않아 해당 기관의 공식 보도자료 게시판으로 연결됩니다.")
     return "\n".join(lines)
 
 
@@ -204,6 +266,7 @@ def create_item(
     link: str,
     link_type: str,
     source: str,
+    note_line: str = "",
 ) -> dict[str, Any]:
     clean_title = normalize_whitespace(title)
     clean_dept = normalize_whitespace(department) or agency
@@ -218,7 +281,7 @@ def create_item(
         "department": clean_dept,
         "title": clean_title,
         "date": date_str,
-        "summary": build_summary(raw_summary, agency, clean_dept, keywords, resolved_link_type),
+        "summary": build_summary(raw_summary, agency, clean_dept, keywords, resolved_link_type, note_line=note_line),
         "keywords": keywords[:6],
         "link_type": resolved_link_type,
         "link": clean_link,
@@ -227,12 +290,12 @@ def create_item(
     }
 
 
-def safe_get(url: str) -> requests.Response | None:
+def safe_get(url: str, timeout: tuple[int, int] | int = REQUEST_TIMEOUT) -> requests.Response | None:
     if requests is None:
         logger.warning("requests 패키지가 설치되어 있지 않습니다.")
         return None
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+        resp = requests.get(url, headers=HEADERS, timeout=timeout)
         resp.raise_for_status()
         if not resp.encoding or resp.encoding.lower() in {"iso-8859-1", "latin-1"}:
             resp.encoding = resp.apparent_encoding or "utf-8"
@@ -243,7 +306,7 @@ def safe_get(url: str) -> requests.Response | None:
 
 
 # ---------------------------------------------------------------------------
-# 1차 공식 수집기: 국토교통부 / 서울특별시
+# 1차 공식 수집기: 국토교통부 / 서울특별시 (짧은 connect timeout 5초)
 # ---------------------------------------------------------------------------
 def fetch_molit_official() -> list[dict[str, Any]]:
     """국토교통부 보도자료 게시판 스크래핑."""
@@ -276,7 +339,6 @@ def fetch_molit_official() -> list[dict[str, Any]]:
         link_type = "direct" if full_link != url and "dtl.jsp" in full_link else "board"
         date_str = parse_date_string(row_text)
 
-        # 부서명 추출 시도 (td 중 한글 부서 키워드가 있는 셀)
         department = "국토교통부"
         for td in row.select("td"):
             txt = normalize_whitespace(td.get_text(" "))
@@ -409,7 +471,7 @@ def fetch_seoul_news() -> list[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# 2차 폴백 수집기: 대한민국 정책브리핑(korea.kr) RSS 및 보도자료 페이지
+# 2차 폴백 수집기: 대한민국 정책브리핑(korea.kr) RSS
 # ---------------------------------------------------------------------------
 def fetch_korea_kr_rss() -> list[dict[str, Any]]:
     """대한민국 정책브리핑 공식 RSS에서 국토교통부·서울시 관련 정비사업 기사 수집."""
@@ -444,7 +506,6 @@ def fetch_korea_kr_rss() -> list[dict[str, Any]]:
                 agency = "서울특별시"
                 department = author or "서울특별시 (정책브리핑 연동)"
             else:
-                # 정책브리핑 RSS는 중앙부처 중심이므로 국토부 우선 분류
                 if not any(tag in combined for tag in ("국토교통부", "국토부", "재건축", "재개발", "도심복합", "주택공급", "정비사업")):
                     continue
                 agency = "국토교통부"
@@ -463,13 +524,171 @@ def fetch_korea_kr_rss() -> list[dict[str, Any]]:
                     raw_summary=summary_raw,
                     keywords=kws,
                     link=link or BOARD_URLS["정책브리핑"],
-                    link_type="direct" if link.startswith("http") else "board",
+                    link_type="direct" if is_official_url(link) else "board",
                     source="대한민국 정책브리핑 RSS",
                 )
             )
 
     logger.info("대한민국 정책브리핑 RSS 수집: %d건", len(items))
     return items
+
+
+# ---------------------------------------------------------------------------
+# 3차 핵심 폴백 수집기: Google News RSS (해외 IP 방화벽 우회, GitHub Actions 안정 동작)
+# ---------------------------------------------------------------------------
+def _extract_google_news_title_and_publisher(raw_title: str, raw_source_name: str = "") -> tuple[str, str]:
+    """Google News 제목 끝의 ' - 언론사명' 접미사를 깔끔하게 분리."""
+    title = normalize_whitespace(html_lib.unescape(raw_title))
+    publisher = normalize_whitespace(raw_source_name)
+    if " - " in title:
+        head, tail = title.rsplit(" - ", 1)
+        if head.strip() and tail.strip() and len(tail.strip()) <= 35:
+            if not publisher:
+                publisher = tail.strip()
+            if tail.strip() == publisher:
+                title = head.strip()
+    return title, publisher
+
+
+def _iter_rss_entries_from_xml(xml_bytes: bytes) -> list[dict[str, str]]:
+    """feedparser가 있을 때 우선 사용하고, 없으면 표준 라이브러리 ElementTree로 파싱."""
+    entries: list[dict[str, str]] = []
+
+    if feedparser is not None:
+        try:
+            feed = feedparser.parse(xml_bytes)
+            for entry in getattr(feed, "entries", []):
+                src = getattr(entry, "source", None)
+                src_name = ""
+                src_url = ""
+                if isinstance(src, dict):
+                    src_name = src.get("title", "")
+                    src_url = src.get("href", "")
+                elif src is not None:
+                    src_name = getattr(src, "title", "")
+                    src_url = getattr(src, "href", "")
+                entries.append(
+                    {
+                        "title": getattr(entry, "title", "") or "",
+                        "link": getattr(entry, "link", "") or "",
+                        "description": getattr(entry, "summary", "") or getattr(entry, "description", "") or "",
+                        "published": getattr(entry, "published", "") or getattr(entry, "updated", "") or "",
+                        "source_name": src_name or "",
+                        "source_url": src_url or "",
+                    }
+                )
+            if entries:
+                return entries
+        except Exception as exc:
+            logger.warning("feedparser 파싱 실패, 표준 XML 파서로 재시도: %s", exc)
+
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError as exc:
+        logger.warning("Google News XML 파싱 실패: %s", exc)
+        return []
+
+    for item_el in root.findall(".//item"):
+        source_el = item_el.find("source")
+        entries.append(
+            {
+                "title": (item_el.findtext("title") or "").strip(),
+                "link": (item_el.findtext("link") or "").strip(),
+                "description": (item_el.findtext("description") or "").strip(),
+                "published": (item_el.findtext("pubDate") or "").strip(),
+                "source_name": (source_el.text or "").strip() if source_el is not None else "",
+                "source_url": (source_el.attrib.get("url") or "").strip() if source_el is not None else "",
+            }
+        )
+    return entries
+
+
+def parse_google_news_xml(xml_bytes: bytes, agency: str, max_items: int = 15) -> list[dict[str, Any]]:
+    """Google News RSS XML 바이트를 파싱해 뉴스레터 항목 리스트로 변환."""
+    raw_entries = _iter_rss_entries_from_xml(xml_bytes)
+    items: list[dict[str, Any]] = []
+
+    for entry in raw_entries:
+        title, publisher = _extract_google_news_title_and_publisher(
+            entry.get("title", ""),
+            entry.get("source_name", ""),
+        )
+        if not title:
+            continue
+
+        desc_text = strip_html(entry.get("description", ""))
+        # Google News description에 제목·언론사명이 그대로 반복되는 경우 제거
+        if publisher and desc_text.endswith(publisher):
+            desc_text = desc_text[: -len(publisher)].strip()
+        if desc_text == title:
+            desc_text = ""
+
+        kws = match_keywords(title, desc_text, publisher)
+        if not kws:
+            continue
+
+        article_url = (entry.get("link") or "").strip()
+        source_url = (entry.get("source_url") or "").strip()
+        date_str = parse_date_string(entry.get("published", ""))
+
+        # 원문 또는 출처 도메인이 공식 도메인(molit.go.kr, seoul.go.kr, korea.kr)인지 판별
+        if is_official_url(article_url):
+            link = article_url
+            link_type = "direct"
+            source_label = f"{publisher} (공식 원문)" if publisher else f"{agency} 공식 원문"
+            note_line = "공식 기관 도메인 원문으로 바로 연결됩니다."
+            dept = publisher or agency
+        elif is_official_url(source_url):
+            link = article_url if article_url.startswith("http") else source_url
+            link_type = "direct"
+            source_label = f"{publisher} (Google News·공식)" if publisher else f"{agency} 공식 출처"
+            note_line = "공식 기관 보도자료 출처가 확인된 항목입니다."
+            dept = publisher or agency
+        else:
+            # 기존 templates/index.html의 '보도자료 게시판' 배지/버튼과 정확히 일치하도록 공식 게시판 연결
+            link = BOARD_URLS.get(agency, BOARD_URLS["정책브리핑"])
+            link_type = "board"
+            source_label = f"관련 보도: {publisher} (Google News)" if publisher else "관련 보도 (Google News RSS)"
+            note_line = (
+                f"언론 보도({publisher or '매체 미상'}) 기반 수집 항목으로, 버튼은 {agency} 공식 보도자료 게시판으로 연결됩니다."
+            )
+            dept = f"{agency} · {publisher}" if publisher else f"{agency} (관련 보도)"
+
+        items.append(
+            create_item(
+                agency=agency,
+                department=dept,
+                title=title,
+                date_str=date_str,
+                raw_summary=desc_text,
+                keywords=kws,
+                link=link,
+                link_type=link_type,
+                source=source_label,
+                note_line=note_line,
+            )
+        )
+        if len(items) >= max_items:
+            break
+
+    return items
+
+
+def fetch_google_news_rss(max_items_per_agency: int = 15) -> list[dict[str, Any]]:
+    """Google News RSS에서 국토교통부·서울특별시 정비사업 소식을 수집."""
+    all_items: list[dict[str, Any]] = []
+    for agency, query in GOOGLE_NEWS_QUERIES:
+        rss_url = (
+            "https://news.google.com/rss/search"
+            f"?q={quote_plus(query)}&hl=ko&gl=KR&ceid=KR:ko"
+        )
+        resp = safe_get(rss_url, timeout=REQUEST_TIMEOUT)
+        if resp is None:
+            continue
+        parsed = parse_google_news_xml(resp.content, agency=agency, max_items=max_items_per_agency)
+        logger.info("Google News RSS 수집 (%s): %d건", agency, len(parsed))
+        all_items.extend(parsed)
+    return all_items
 
 
 # ---------------------------------------------------------------------------
@@ -517,8 +736,9 @@ def merge_and_prune(existing: dict[str, Any], new_items: list[dict[str, Any]]) -
 
     added_count = 0
     for raw_item in new_items:
-        d_str = raw_item.pop("date", now_kst().strftime("%Y-%m-%d"))
-        if register(d_str, raw_item):
+        item_copy = dict(raw_item)
+        d_str = item_copy.pop("date", now_kst().strftime("%Y-%m-%d"))
+        if register(d_str, item_copy):
             added_count += 1
 
     sorted_days = [
@@ -546,7 +766,6 @@ def render_html(data: dict[str, Any]) -> str:
         raise FileNotFoundError(f"템플릿 파일을 찾을 수 없습니다: {TEMPLATE_PATH}")
 
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    # </script> 이스케이프 처리로 안전한 JSON 임베드
     json_payload = json.dumps(data, ensure_ascii=False, indent=2).replace("</", "<\\/")
     html = template.replace("__BRIEFING_DATA_JSON__", json_payload)
     html = html.replace("__UPDATED_AT__", str(data.get("updated_at", format_kst())))
@@ -574,10 +793,17 @@ def collect_all() -> list[dict[str, Any]]:
         seoul_items = fetch_seoul_news()
     collected.extend(seoul_items)
 
-    # 국토부 또는 서울시 중 하나라도 비어 있으면 공식 대체 피드(korea.kr RSS) 실행
+    # 공식 사이트 중 하나라도 비어 있으면 정책브리핑 RSS -> Google News RSS 순으로 폴백
     if not molit_items or not seoul_items:
-        logger.info("일부 공식 사이트 수집 결과가 비어 있어 대한민국 정책브리핑 RSS 폴백을 시도합니다.")
-        collected.extend(fetch_korea_kr_rss())
+        logger.info("공식 사이트 수집 결과가 부족해 대한민국 정책브리핑 RSS 폴백을 시도합니다.")
+        korea_items = fetch_korea_kr_rss()
+        collected.extend(korea_items)
+
+        has_molit = any(i.get("agency") == "국토교통부" for i in collected)
+        has_seoul = any(i.get("agency") == "서울특별시" for i in collected)
+        if not has_molit or not has_seoul:
+            logger.info("정책브리핑 RSS도 차단/부족하여 Google News RSS 폴백을 실행합니다.")
+            collected.extend(fetch_google_news_rss())
 
     return collected
 
@@ -628,7 +854,3 @@ def main(argv: list[str] | None = None) -> int:
     else:
         logger.info("신규 보도자료가 없어 기존 data/briefings.json과 index.html을 유지합니다.")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
