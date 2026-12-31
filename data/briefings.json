@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 17:44 KST",
+  "updated_at": "2026-12-31 18:40 KST",
   "retention_days": 30,
   "days": [
     {
@@ -291,6 +291,20 @@
           "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBlRXQzb2h0Wk9RdGN2djZ5OUVOTXJ6WGlYaW5pczVjVEhwMzNtN2F4dXpGWVNpd0JOTDRndUg5OFlCTWtpQ01IVHVUMWcwSzRxbE53cHBrYjN3MjU4eE54T3ZoazQ0OHJRSmllNktTVFJBOFV2dmxj?oc=5",
           "source": "국토교통부 (Google News·공식)",
           "fetched_at": "2026-12-31 17:44 KST"
+        },
+        {
+          "id": "서울-20261230-26da1cced5e6",
+          "agency": "서울특별시",
+          "department": "분야별 정보",
+          "title": "서울시 및 자치구 도시계획 관련 주요 열람공고 및 결정고시(12월 4주)",
+          "summary": "서울특별시(분야별 정보) 관련 도시계획 소식입니다.\n공식 기관 보도자료 출처가 확인된 항목입니다.",
+          "keywords": [
+            "도시계획"
+          ],
+          "link_type": "direct",
+          "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9VSnMybFJTUmwtV2paMmNZeUVUUjFOd1gyQlN4MU5vcVUyVm9HTnA4UURsVDlabmxhZFowazZkUWd3QUVXQlFxU1UwZjE4WUNUT25MRVRYQ2plWDZlZUtn?oc=5",
+          "source": "분야별 정보 (Google News·공식)",
+          "fetched_at": "2026-12-31 18:40 KST"
         },
         {
           "id": "서울-20261230-3dc55ae6e3a1",
