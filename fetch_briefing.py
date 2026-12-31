@@ -854,3 +854,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         logger.info("신규 보도자료가 없어 기존 data/briefings.json과 index.html을 유지합니다.")
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
