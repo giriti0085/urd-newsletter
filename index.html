@@ -32,7 +32,7 @@
       --board-bg: #fffbeb;
       --board-text: #b45309;
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-      --radius: 16px;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; }
@@ -42,7 +42,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -56,7 +56,7 @@
       background: linear-gradient(135deg, var(--navy) 0%, #274c77 100%);
       color: #ffffff;
       border-radius: 20px;
-      padding: 26px 24px;
+      padding: 24px 24px;
       box-shadow: 0 8px 24px rgba(30, 58, 95, 0.18);
       margin-bottom: 18px;
     }
@@ -103,7 +103,7 @@
     section.controls {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 16px;
       padding: 14px 16px;
       box-shadow: var(--shadow);
       margin-bottom: 18px;
@@ -231,14 +231,14 @@
     }
 
     .day-group {
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .day-heading {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       color: var(--navy);
       margin: 0 0 10px 4px;
@@ -255,38 +255,68 @@
 
     .card-list {
       display: grid;
-      gap: 12px;
+      gap: 8px;
     }
 
+    /* 아코디언 카드 */
     article.card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px 20px;
       box-shadow: var(--shadow);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     article.card:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      border-color: #cbd5e1;
     }
 
-    /* 1행: 기관/부서 + 기사 제목 */
+    article.card.is-open {
+      border-color: var(--navy);
+      box-shadow: 0 6px 18px rgba(30, 58, 95, 0.09);
+    }
+
+    .card-toggle {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 13px 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .card-toggle:focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: -2px;
+    }
+
+    .card-head-main {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
     .card-meta {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
     }
 
     .agency-badge {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
       border: 1px solid transparent;
+      line-height: 1.4;
     }
 
     .agency-seoul {
@@ -308,17 +338,55 @@
     }
 
     .card-title {
-      margin: 0 0 10px;
-      font-size: 17px;
+      display: block;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.45;
+      line-height: 1.42;
       color: var(--text);
       letter-spacing: -0.01em;
     }
 
-    /* 2행: 2~4줄 요약 + 키워드 */
+    .chevron {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: transform 0.22s ease, background 0.15s ease;
+    }
+
+    article.card.is-open .chevron {
+      transform: rotate(180deg);
+      background: #e2e8f0;
+    }
+
+    /* 부드러운 펼침/접힘 패널 (CSS Grid 애니메이션) */
+    .card-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s ease;
+    }
+
+    article.card.is-open .card-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .card-panel-inner {
+      overflow: hidden;
+    }
+
+    .card-body {
+      padding: 0 16px 15px;
+      border-top: 1px dashed var(--border);
+    }
+
     .card-summary {
-      margin: 0 0 12px;
+      margin: 12px 0 10px;
       font-size: 14px;
       color: var(--text-muted);
       white-space: pre-line;
@@ -345,15 +413,13 @@
       font-weight: 600;
     }
 
-    /* 3행: 링크 유형 배지 + 외부 링크 버튼 */
     .card-footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
+      padding-top: 8px;
     }
 
     .link-type-group {
@@ -406,7 +472,7 @@
     .empty-state {
       background: var(--surface);
       border: 1px dashed #cbd5e1;
-      border-radius: var(--radius);
+      border-radius: 16px;
       padding: 40px 20px;
       text-align: center;
       color: var(--text-subtle);
@@ -429,7 +495,9 @@
     @media (max-width: 600px) {
       .container { padding: 14px 12px 48px; }
       header.hero { padding: 20px 18px; }
-      article.card { padding: 15px 16px; }
+      .card-toggle { padding: 12px 13px; }
+      .card-body { padding: 0 13px 13px; }
+      .card-title { font-size: 14px; }
       .search-box { max-width: 100%; }
       .cta-link { width: 100%; justify-content: center; }
     }
@@ -440,10 +508,10 @@
     <header class="hero">
       <div class="hero-top">
         <span class="brand-tag">아침 브리핑 · 자동 갱신</span>
-        <span class="updated-badge" id="updated-at">최근 갱신: 2026-12-31 16:40 KST</span>
+        <span class="updated-badge" id="updated-at">최근 갱신: 2026-12-31 16:59 KST</span>
       </div>
       <h1>정비사업 아침 뉴스레터</h1>
-      <p>국토교통부 · 서울특별시 보도자료(재개발·재건축·신속통합기획·모아타운·도심복합개발·주택공급)를 매시간 자동으로 모아 보여줍니다.</p>
+      <p>제목을 클릭하면 요약과 원문/공식 게시판 링크가 펼쳐집니다. (국토교통부 · 서울특별시 자동 수집)</p>
     </header>
 
     <section class="controls" aria-label="날짜 및 기관 필터">
@@ -464,7 +532,7 @@
 
     <div class="stats-bar">
       <span id="result-summary">불러오는 중...</span>
-      <span>최근 30일 누적 보관</span>
+      <span>제목을 눌러 상세 내용 보기 · 최근 30일 누적</span>
     </div>
 
     <main id="briefing-list"></main>
@@ -480,7 +548,7 @@
   </div>
 
   <script id="briefing-data" type="application/json">{
-  "updated_at": "2026-12-31 16:40 KST",
+  "updated_at": "2026-12-31 16:59 KST",
   "retention_days": 30,
   "days": [
     {
@@ -533,6 +601,355 @@
           "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1MMjFzczEyUV9LMFlNUzFxNWRMMGtIb2xrUzNtM3VhYUpBY2Nwem93QkhuWDBFb1lYZ01mRENRcFo5aXhiTU5wVkxfRVU4V0JDMW1pUTlsUkU?oc=5",
           "source": "서울특별시 (Google News·공식)",
           "fetched_at": "2026-12-31 16:40 KST"
+        },
+        {
+          "id": "국토-20261231-46c7096cd246",
+          "agency": "국토교통부",
+          "department": "국토교통부",
+          "title": "‘26년 11월 주택통계",
+          "summary": "국토교통부(국토교통부) 관련 주택 소식입니다.\n아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "direct",
+          "link": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092827",
+          "source": "국토교통부 공식 보도자료",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-51a7a0710016",
+          "agency": "서울특별시",
+          "department": "서울특별시 · Chosunbiz",
+          "title": "서울시, ’주택 공급 20년 백서’ 청와대·국토부 전달",
+          "summary": "서울특별시(서울특별시 · Chosunbiz) 관련 주택, 백서 소식입니다.\n언론 보도(Chosunbiz) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: Chosunbiz (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-82571e405e1b",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 연합뉴스",
+          "title": "서울시, '주택공급 20년 백서' 발간…청와대·국토부에 전달",
+          "summary": "서울특별시(서울특별시 · 연합뉴스) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(연합뉴스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 연합뉴스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-563d3f5a0c7b",
+          "agency": "서울특별시",
+          "department": "서울특별시 · BBS불교방송",
+          "title": "서울시 '주택공급 20년 백서' 발간...과거 정비구역 해제로 43만호 공급 기회 잃어",
+          "summary": "서울특별시(서울특별시 · BBS불교방송) 관련 주택, 정비, 백서, 주택공급 소식입니다.\n언론 보도(BBS불교방송) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "정비",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: BBS불교방송 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-9aa1ae34b5f2",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 한국주택경제신문",
+          "title": "서울시, 청와대·국토부에 ‘주택공급 20년 백서’ 전달",
+          "summary": "서울특별시(서울특별시 · 한국주택경제신문) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(한국주택경제신문) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 한국주택경제신문 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-900ac250d0ae",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 아시아투데이",
+          "title": "서울시, 주택공급 20년 백서 발간…“43만호 주택공급 기회 잃어”",
+          "summary": "서울특별시(서울특별시 · 아시아투데이) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(아시아투데이) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 아시아투데이 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-0b5459178dca",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 더팩트",
+          "title": "서울시, 주택공급 정책 20년 백서 발간…청와대·국토부 전달",
+          "summary": "서울특별시(서울특별시 · 더팩트) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(더팩트) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 더팩트 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-a250790e4936",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 브릿지경제",
+          "title": "서울시, 주택공급 20년 평가…“정비구역 해제로 43만가구 공급 기회 놓쳐”",
+          "summary": "서울특별시(서울특별시 · 브릿지경제) 관련 주택, 정비, 주택공급 소식입니다.\n언론 보도(브릿지경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "정비",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 브릿지경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-b25366fe90b1",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 머니투데이",
+          "title": "\"박원순 시절 43만가구 공급기회 상실\"… 서울시, '주택공급 20년' 백서 발간",
+          "summary": "서울특별시(서울특별시 · 머니투데이) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(머니투데이) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 머니투데이 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-5a44d628d045",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 뉴스투데이",
+          "title": "서울시, 주택공급 20년 백서 발간…2031년까지 31만 호 착공",
+          "summary": "서울특별시(서울특별시 · 뉴스투데이) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(뉴스투데이) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 뉴스투데이 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-578e47d492f3",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 뉴시스",
+          "title": "서울시, '주택 공급 20년 백서' 청와대·국토부에 전달",
+          "summary": "서울특별시(서울특별시 · 뉴시스) 관련 주택, 백서 소식입니다.\n언론 보도(뉴시스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 뉴시스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-20cf850e8121",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 아유경제",
+          "title": "[아유경제_부동산] 서울시, ‘주택공급 20년 백서’ 발간… 청와대ㆍ국토부에 전달",
+          "summary": "서울특별시(서울특별시 · 아유경제) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(아유경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 아유경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-341a860e8e10",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 대한경제",
+          "title": "“주택공급 중단 시행착오 반복 않겠다”",
+          "summary": "서울특별시(서울특별시 · 대한경제) 관련 주택, 주택공급 소식입니다.\n언론 보도(대한경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 대한경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-636d383465f2",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 서울신문",
+          "title": "서울시, 주택공급 20년 백서 발간…“공급 중단 시행착오 없어야”",
+          "summary": "서울특별시(서울특별시 · 서울신문) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(서울신문) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 서울신문 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-8518b592030e",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 파이낸셜뉴스",
+          "title": "\"주택공급 공백 반복 안 돼\"…서울시, '20년 정책 분석 백서' 정부 전달",
+          "summary": "서울특별시(서울특별시 · 파이낸셜뉴스) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(파이낸셜뉴스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 파이낸셜뉴스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-260862208414",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 경향신문",
+          "title": "서울시가 발간한 백서 살펴보니 “주택공급난, 결국 박원순 탓”",
+          "summary": "서울특별시(서울특별시 · 경향신문) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(경향신문) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 경향신문 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-3e88ae09c0ff",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 아시아경제",
+          "title": "\"과거 실수 반복 안 한다\"…서울시, 청와대·국토부에 '주택공급 20년 백서' 전달",
+          "summary": "서울특별시(서울특별시 · 아시아경제) 관련 주택, 백서, 주택공급 소식입니다.\n언론 보도(아시아경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "백서",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 아시아경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-095a98aadb2b",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 뉴스핌",
+          "title": "정비사업 중단-도시재생에 1조 낭비…서울시 \"시정 달라져도 견고한 주택공급\"",
+          "summary": "서울특별시(서울특별시 · 뉴스핌) 관련 주택, 정비, 주택공급 소식입니다.\n언론 보도(뉴스핌) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "정비",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 뉴스핌 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-d62cbf843cc3",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 데일리안",
+          "title": "정비구역 해제와 정상화…서울시가 바라본 주택공급 20년",
+          "summary": "서울특별시(서울특별시 · 데일리안) 관련 주택, 정비, 주택공급 소식입니다.\n언론 보도(데일리안) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "정비",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 데일리안 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-05814513170f",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 아주경제",
+          "title": "정비구역 해제 10년의 그늘…서울시, 20년 주택정책 백서 발간",
+          "summary": "서울특별시(서울특별시 · 아주경제) 관련 주택, 정비, 백서, 주택정책 소식입니다.\n언론 보도(아주경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "정비",
+            "백서",
+            "주택정책"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 아주경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-871990a95fad",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 현대경제",
+          "title": "서울시 “정비구역 389곳 해제로 43만 가구 공급 기회 상실”…20년 주택정책 백서 공개",
+          "summary": "서울특별시(서울특별시 · 현대경제) 관련 주택, 정비, 백서, 주택정책 소식입니다.\n언론 보도(현대경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "정비",
+            "백서",
+            "주택정책"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 현대경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261231-8db644929368",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 이투데이",
+          "title": "“공급 중단의 시행착오 반복 않겠다”⋯서울시, 주택정책 20년 결산",
+          "summary": "서울특별시(서울특별시 · 이투데이) 관련 주택, 주택정책 소식입니다.\n언론 보도(이투데이) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택정책"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 이투데이 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
         }
       ]
     },
@@ -587,6 +1004,124 @@
           "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9makFTX3F2SVVZNE5qQXFBQjFoSlVTRTQ0ZGY5UkJvUzgxS1dMNkhqVDFRRHpXTzZaeTd5WnBfSlBWU1pWck43WlhTWkppOVB4TEVNZ0pSZ1IzU0l5WXFPSkRFU2F6WmJwSXpGYlZXNWgyZmItX01N?oc=5",
           "source": "국토교통부 (Google News·공식)",
           "fetched_at": "2026-12-31 16:40 KST"
+        },
+        {
+          "id": "국토-20261230-c26ef5d3271c",
+          "agency": "국토교통부",
+          "department": "국토교통부",
+          "title": "[장관동정] 홍지선 장관, 취임 100일 현장 행보… “2027년은 국민이 변화를 체감하는 해로”",
+          "summary": "국토교통부(국토교통부) 관련 주택 소식입니다.\n아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "direct",
+          "link": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092831",
+          "source": "국토교통부 공식 보도자료",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "국토-20261230-4dc2f1307c8e",
+          "agency": "국토교통부",
+          "department": "국토교통부",
+          "title": "태릉CC부터 쪽방촌 사업까지 속도 낸다…도심 사업 곳곳 본궤도",
+          "summary": "국토교통부(국토교통부) 관련 주택 소식입니다.\n아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "direct",
+          "link": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092824",
+          "source": "국토교통부 공식 보도자료",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "국토-20261230-31f93ca79dbb",
+          "agency": "국토교통부",
+          "department": "국토교통부",
+          "title": "‘26년 하반기 특화주택 공모사업 선정결과",
+          "summary": "국토교통부(국토교통부) 관련 주택 소식입니다.\n아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "direct",
+          "link": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092821",
+          "source": "국토교통부 공식 보도자료",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "국토-20261230-df6c4d7ba9b2",
+          "agency": "국토교통부",
+          "department": "국토교통부",
+          "title": "국민 주거안정을 위한 공적임대주택 공급에 속도를 낸다",
+          "summary": "국토교통부(국토교통부) 관련 주택, 임대주택 소식입니다.\n아래 '공식 원문 보기' 버튼을 눌러 상세 내용과 첨부파일을 확인하세요.",
+          "keywords": [
+            "주택",
+            "임대주택"
+          ],
+          "link_type": "direct",
+          "link": "https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092819",
+          "source": "국토교통부 공식 보도자료",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261230-0d4a82efd801",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 한국주택경제신문",
+          "title": "서울시, 민간 도심복합 용적률 500% 이내로… 용적률 완화 땐 공공주택 공급",
+          "summary": "서울특별시(서울특별시 · 한국주택경제신문) 관련 주택, 도심복합 소식입니다.\n언론 보도(한국주택경제신문) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "도심복합"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 한국주택경제신문 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261230-3dc55ae6e3a1",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 청년일보",
+          "title": "서울시, 민간 도심복합개발 운영기준 마련…역세권 주택공급 확대",
+          "summary": "서울특별시(서울특별시 · 청년일보) 관련 주택, 도심복합, 주택공급 소식입니다.\n언론 보도(청년일보) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "도심복합",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 청년일보 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261230-dd9edea02daa",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 뉴시스",
+          "title": "서울시, 민간 도심복합개발사업 기준 마련…주택 공급 촉진",
+          "summary": "서울특별시(서울특별시 · 뉴시스) 관련 주택, 도심복합 소식입니다.\n언론 보도(뉴시스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "도심복합"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 뉴시스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261230-a351527c03a5",
+          "agency": "서울특별시",
+          "department": "서울특별시 · BBS불교방송",
+          "title": "서울시, 민간 도심복합개발사업 운영 기준 마련...역세권에 양질의 주택 공급",
+          "summary": "서울특별시(서울특별시 · BBS불교방송) 관련 주택, 도심복합 소식입니다.\n언론 보도(BBS불교방송) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "도심복합"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: BBS불교방송 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
         }
       ]
     },
@@ -665,6 +1200,191 @@
           "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1DSHFQSFVZYjcxd19rRjh1cVZRWlNZeHVHQkRJVjAycFVxN3FmVFJfQkNlZ3dHc3RzZVg3Y05uYjB2Z1BEZ2NJVkN5Zk5qeDZwY0RaNFh5WG0?oc=5",
           "source": "서울특별시 (Google News·공식)",
           "fetched_at": "2026-12-31 16:40 KST"
+        },
+        {
+          "id": "서울-20261229-6b4f787e9a92",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 데일리팝",
+          "title": "서울시, 주택공급 현황판 7종으로 확대",
+          "summary": "서울특별시(서울특별시 · 데일리팝) 관련 주택, 주택공급 소식입니다.\n언론 보도(데일리팝) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 데일리팝 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261229-bf76520c3edc",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 영등포시대",
+          "title": "서울시, 주택공급 정보 7종으로 확대…동네별 공급 위치·가격 한눈에",
+          "summary": "서울특별시(서울특별시 · 영등포시대) 관련 주택, 주택공급 소식입니다.\n언론 보도(영등포시대) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 영등포시대 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261229-e9dfd6309f14",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 국민기자뉴스",
+          "title": "서울시, 주택공급 가로막는 재초환 전면 재검토 촉구… 전국 재건축조합과 긴급 간담회",
+          "summary": "서울특별시(서울특별시 · 국민기자뉴스) 관련 주택, 재건축, 주택공급 소식입니다.\n언론 보도(국민기자뉴스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "재건축",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 국민기자뉴스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "label": "12/28(월)",
+      "items": [
+        {
+          "id": "서울-20261228-3c39a1c04cf9",
+          "agency": "서울특별시",
+          "department": "서울특별시 · SK브로드밴드 회사소개",
+          "title": "서울시, 주택공급 정보 5종에서 7종 확대",
+          "summary": "서울특별시(서울특별시 · SK브로드밴드 회사소개) 관련 주택, 주택공급 소식입니다.\n언론 보도(SK브로드밴드 회사소개) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: SK브로드밴드 회사소개 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-0d6ab10a764d",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 더팩트",
+          "title": "서울시, 주택 공급·가격 정보 공개 확대…도시형생활주택·오피스텔 추가",
+          "summary": "서울특별시(서울특별시 · 더팩트) 관련 주택 소식입니다.\n언론 보도(더팩트) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 더팩트 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-03917c2b63d8",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 프레스뉴스",
+          "title": "서울시, 주택공급 가로막는 재초환 전면 재검토 촉구… 전국 재건축조합과 긴급 간담회",
+          "summary": "서울특별시(서울특별시 · 프레스뉴스) 관련 주택, 재건축, 주택공급 소식입니다.\n언론 보도(프레스뉴스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "재건축",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 프레스뉴스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-5f1121e3899f",
+          "agency": "서울특별시",
+          "department": "서울특별시 · Queen 이코노미퀸",
+          "title": "서울시, 주택공급 정보 '5종→7종' 확대 ... 도시형생활주택·오피스텔 정보 추가",
+          "summary": "서울특별시(서울특별시 · Queen 이코노미퀸) 관련 주택, 주택공급 소식입니다.\n언론 보도(Queen 이코노미퀸) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: Queen 이코노미퀸 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-a8ed374f9ee5",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 더팩트",
+          "title": "서울시 \"주택 공급 가로막는 재초환 전면 재검토해야\"",
+          "summary": "서울특별시(서울특별시 · 더팩트) 관련 주택 소식입니다.\n언론 보도(더팩트) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 더팩트 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-7a75b015f301",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 연합뉴스",
+          "title": "오피스텔 공급·가격 한눈에…서울시, 주택정보 공개 확대",
+          "summary": "서울특별시(서울특별시 · 연합뉴스) 관련 주택 소식입니다.\n언론 보도(연합뉴스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 연합뉴스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-69332d574a9f",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 스페셜타임스",
+          "title": "오세훈, 재초환 재검토 촉구…서울시 “주택공급 걸림돌”",
+          "summary": "서울특별시(서울특별시 · 스페셜타임스) 관련 주택, 주택공급 소식입니다.\n언론 보도(스페셜타임스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 스페셜타임스 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-7a980209e585",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 한스경제",
+          "title": "서울시, 주택공급 정보 확대…오피스텔 가격도 공개",
+          "summary": "서울특별시(서울특별시 · 한스경제) 관련 주택, 주택공급 소식입니다.\n언론 보도(한스경제) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 한스경제 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        },
+        {
+          "id": "서울-20261228-70e4dc86a4f8",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 재경일보",
+          "title": "서울시 주택공급 공개 정보 5종에서 7종으로 확대",
+          "summary": "서울특별시(서울특별시 · 재경일보) 관련 주택, 주택공급 소식입니다.\n언론 보도(재경일보) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택",
+            "주택공급"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 재경일보 (Google News)",
+          "fetched_at": "2026-12-31 16:59 KST"
         }
       ]
     },
@@ -805,6 +1525,26 @@
           "fetched_at": "2026-12-31 14:17 KST"
         }
       ]
+    },
+    {
+      "date": "2026-12-03",
+      "label": "12/3(목)",
+      "items": [
+        {
+          "id": "국토-20261203-b14451e83ae5",
+          "agency": "국토교통부",
+          "department": "대한민국 정책브리핑",
+          "title": "공적주택 21만 8000호 공급…청년 월세지원·자율주행 투자 확대",
+          "summary": "국토교통부(대한민국 정책브리핑) 관련 주택 소식입니다.\n공식 기관 보도자료 출처가 확인된 항목입니다.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "direct",
+          "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE1BZUlDT3FVTE81VkQxOXlINTVJdWpubkVuekZYTDQycmdhcGNHZ0RVU2I3eERaOVNoWWRGWV94VEpZX3U5NFZWa29yUmExM0lGdVNWSE5UZjZpanJNSTFTa2lTeGNHTmthT0Nfcw?oc=5",
+          "source": "대한민국 정책브리핑 (Google News·공식)",
+          "fetched_at": "2026-12-31 16:59 KST"
+        }
+      ]
     }
   ]
 }</script>
@@ -888,6 +1628,18 @@
         });
       }
 
+      function bindAccordionToggles() {
+        listEl.querySelectorAll(".card-toggle").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const card = btn.closest(".card");
+            if (!card) return;
+            const willOpen = !card.classList.contains("is-open");
+            card.classList.toggle("is-open", willOpen);
+            btn.setAttribute("aria-expanded", String(willOpen));
+          });
+        });
+      }
+
       function renderBriefings() {
         renderAgencyCounts();
         const q = state.query.trim().toLowerCase();
@@ -896,6 +1648,7 @@
           : days.filter((d) => d.date === state.selectedDate);
 
         let shownCount = 0;
+        let cardSeq = 0;
         const sections = [];
 
         targetDays.forEach((day) => {
@@ -920,6 +1673,8 @@
           shownCount += filtered.length;
 
           const cardsHtml = filtered.map((item) => {
+            cardSeq += 1;
+            const panelId = `briefing-panel-${cardSeq}`;
             const agencyClass = item.agency === "서울특별시" ? "agency-seoul" : "agency-molit";
             const isDirect = item.link_type === "direct";
             const badgeClass = isDirect ? "badge-direct" : "badge-board";
@@ -929,19 +1684,30 @@
 
             return `
               <article class="card">
-                <div class="card-meta">
-                  <span class="agency-badge ${agencyClass}">${escapeHtml(item.agency)}</span>
-                  <span class="dept-text">${escapeHtml(item.department || item.agency)}</span>
-                </div>
-                <h2 class="card-title">${escapeHtml(item.title)}</h2>
-                <p class="card-summary">${escapeHtml(item.summary || "")}</p>
-                ${kws ? `<div class="keyword-list">${kws}</div>` : ""}
-                <div class="card-footer">
-                  <div class="link-type-group">
-                    <span class="link-badge ${badgeClass}">${badgeLabel}</span>
-                    ${item.source ? `<span class="source-text">${escapeHtml(item.source)}</span>` : ""}
+                <button type="button" class="card-toggle" aria-expanded="false" aria-controls="${panelId}">
+                  <span class="card-head-main">
+                    <span class="card-meta">
+                      <span class="agency-badge ${agencyClass}">${escapeHtml(item.agency)}</span>
+                      <span class="dept-text">${escapeHtml(item.department || item.agency)}</span>
+                    </span>
+                    <span class="card-title">${escapeHtml(item.title)}</span>
+                  </span>
+                  <span class="chevron" aria-hidden="true">▾</span>
+                </button>
+                <div class="card-panel" id="${panelId}">
+                  <div class="card-panel-inner">
+                    <div class="card-body">
+                      <p class="card-summary">${escapeHtml(item.summary || "")}</p>
+                      ${kws ? `<div class="keyword-list">${kws}</div>` : ""}
+                      <div class="card-footer">
+                        <div class="link-type-group">
+                          <span class="link-badge ${badgeClass}">${badgeLabel}</span>
+                          ${item.source ? `<span class="source-text">${escapeHtml(item.source)}</span>` : ""}
+                        </div>
+                        <a class="cta-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${buttonLabel}</a>
+                      </div>
+                    </div>
                   </div>
-                  <a class="cta-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${buttonLabel}</a>
                 </div>
               </article>
             `;
@@ -961,6 +1727,7 @@
           listEl.innerHTML = `<div class="empty-state">선택한 조건에 맞는 보도자료가 없습니다.<br>날짜나 기관 필터를 변경해 보세요.</div>`;
         } else {
           listEl.innerHTML = sections.join("");
+          bindAccordionToggles();
         }
       }
 
