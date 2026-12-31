@@ -32,7 +32,7 @@
       --board-bg: #fffbeb;
       --board-text: #b45309;
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-      --radius: 16px;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; }
@@ -42,7 +42,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -56,7 +56,7 @@
       background: linear-gradient(135deg, var(--navy) 0%, #274c77 100%);
       color: #ffffff;
       border-radius: 20px;
-      padding: 26px 24px;
+      padding: 24px 24px;
       box-shadow: 0 8px 24px rgba(30, 58, 95, 0.18);
       margin-bottom: 18px;
     }
@@ -103,7 +103,7 @@
     section.controls {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 16px;
       padding: 14px 16px;
       box-shadow: var(--shadow);
       margin-bottom: 18px;
@@ -231,14 +231,14 @@
     }
 
     .day-group {
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .day-heading {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       color: var(--navy);
       margin: 0 0 10px 4px;
@@ -255,38 +255,68 @@
 
     .card-list {
       display: grid;
-      gap: 12px;
+      gap: 8px;
     }
 
+    /* 아코디언 카드 */
     article.card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px 20px;
       box-shadow: var(--shadow);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     article.card:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      border-color: #cbd5e1;
     }
 
-    /* 1행: 기관/부서 + 기사 제목 */
+    article.card.is-open {
+      border-color: var(--navy);
+      box-shadow: 0 6px 18px rgba(30, 58, 95, 0.09);
+    }
+
+    .card-toggle {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 13px 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .card-toggle:focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: -2px;
+    }
+
+    .card-head-main {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
     .card-meta {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
     }
 
     .agency-badge {
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
       border: 1px solid transparent;
+      line-height: 1.4;
     }
 
     .agency-seoul {
@@ -308,17 +338,55 @@
     }
 
     .card-title {
-      margin: 0 0 10px;
-      font-size: 17px;
+      display: block;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.45;
+      line-height: 1.42;
       color: var(--text);
       letter-spacing: -0.01em;
     }
 
-    /* 2행: 2~4줄 요약 + 키워드 */
+    .chevron {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: transform 0.22s ease, background 0.15s ease;
+    }
+
+    article.card.is-open .chevron {
+      transform: rotate(180deg);
+      background: #e2e8f0;
+    }
+
+    /* 부드러운 펼침/접힘 패널 (CSS Grid 애니메이션) */
+    .card-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s ease;
+    }
+
+    article.card.is-open .card-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .card-panel-inner {
+      overflow: hidden;
+    }
+
+    .card-body {
+      padding: 0 16px 15px;
+      border-top: 1px dashed var(--border);
+    }
+
     .card-summary {
-      margin: 0 0 12px;
+      margin: 12px 0 10px;
       font-size: 14px;
       color: var(--text-muted);
       white-space: pre-line;
@@ -345,15 +413,13 @@
       font-weight: 600;
     }
 
-    /* 3행: 링크 유형 배지 + 외부 링크 버튼 */
     .card-footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
+      padding-top: 8px;
     }
 
     .link-type-group {
@@ -406,7 +472,7 @@
     .empty-state {
       background: var(--surface);
       border: 1px dashed #cbd5e1;
-      border-radius: var(--radius);
+      border-radius: 16px;
       padding: 40px 20px;
       text-align: center;
       color: var(--text-subtle);
@@ -429,7 +495,9 @@
     @media (max-width: 600px) {
       .container { padding: 14px 12px 48px; }
       header.hero { padding: 20px 18px; }
-      article.card { padding: 15px 16px; }
+      .card-toggle { padding: 12px 13px; }
+      .card-body { padding: 0 13px 13px; }
+      .card-title { font-size: 14px; }
       .search-box { max-width: 100%; }
       .cta-link { width: 100%; justify-content: center; }
     }
@@ -443,7 +511,7 @@
         <span class="updated-badge" id="updated-at">최근 갱신: __UPDATED_AT__</span>
       </div>
       <h1>정비사업 아침 뉴스레터</h1>
-      <p>국토교통부 · 서울특별시 보도자료(재개발·재건축·신속통합기획·모아타운·도심복합개발·주택공급)를 매시간 자동으로 모아 보여줍니다.</p>
+      <p>제목을 클릭하면 요약과 원문/공식 게시판 링크가 펼쳐집니다. (국토교통부 · 서울특별시 자동 수집)</p>
     </header>
 
     <section class="controls" aria-label="날짜 및 기관 필터">
@@ -464,7 +532,7 @@
 
     <div class="stats-bar">
       <span id="result-summary">불러오는 중...</span>
-      <span>최근 30일 누적 보관</span>
+      <span>제목을 눌러 상세 내용 보기 · 최근 30일 누적</span>
     </div>
 
     <main id="briefing-list"></main>
@@ -560,6 +628,18 @@
         });
       }
 
+      function bindAccordionToggles() {
+        listEl.querySelectorAll(".card-toggle").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const card = btn.closest(".card");
+            if (!card) return;
+            const willOpen = !card.classList.contains("is-open");
+            card.classList.toggle("is-open", willOpen);
+            btn.setAttribute("aria-expanded", String(willOpen));
+          });
+        });
+      }
+
       function renderBriefings() {
         renderAgencyCounts();
         const q = state.query.trim().toLowerCase();
@@ -568,6 +648,7 @@
           : days.filter((d) => d.date === state.selectedDate);
 
         let shownCount = 0;
+        let cardSeq = 0;
         const sections = [];
 
         targetDays.forEach((day) => {
@@ -592,6 +673,8 @@
           shownCount += filtered.length;
 
           const cardsHtml = filtered.map((item) => {
+            cardSeq += 1;
+            const panelId = `briefing-panel-${cardSeq}`;
             const agencyClass = item.agency === "서울특별시" ? "agency-seoul" : "agency-molit";
             const isDirect = item.link_type === "direct";
             const badgeClass = isDirect ? "badge-direct" : "badge-board";
@@ -601,19 +684,30 @@
 
             return `
               <article class="card">
-                <div class="card-meta">
-                  <span class="agency-badge ${agencyClass}">${escapeHtml(item.agency)}</span>
-                  <span class="dept-text">${escapeHtml(item.department || item.agency)}</span>
-                </div>
-                <h2 class="card-title">${escapeHtml(item.title)}</h2>
-                <p class="card-summary">${escapeHtml(item.summary || "")}</p>
-                ${kws ? `<div class="keyword-list">${kws}</div>` : ""}
-                <div class="card-footer">
-                  <div class="link-type-group">
-                    <span class="link-badge ${badgeClass}">${badgeLabel}</span>
-                    ${item.source ? `<span class="source-text">${escapeHtml(item.source)}</span>` : ""}
+                <button type="button" class="card-toggle" aria-expanded="false" aria-controls="${panelId}">
+                  <span class="card-head-main">
+                    <span class="card-meta">
+                      <span class="agency-badge ${agencyClass}">${escapeHtml(item.agency)}</span>
+                      <span class="dept-text">${escapeHtml(item.department || item.agency)}</span>
+                    </span>
+                    <span class="card-title">${escapeHtml(item.title)}</span>
+                  </span>
+                  <span class="chevron" aria-hidden="true">▾</span>
+                </button>
+                <div class="card-panel" id="${panelId}">
+                  <div class="card-panel-inner">
+                    <div class="card-body">
+                      <p class="card-summary">${escapeHtml(item.summary || "")}</p>
+                      ${kws ? `<div class="keyword-list">${kws}</div>` : ""}
+                      <div class="card-footer">
+                        <div class="link-type-group">
+                          <span class="link-badge ${badgeClass}">${badgeLabel}</span>
+                          ${item.source ? `<span class="source-text">${escapeHtml(item.source)}</span>` : ""}
+                        </div>
+                        <a class="cta-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${buttonLabel}</a>
+                      </div>
+                    </div>
                   </div>
-                  <a class="cta-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">${buttonLabel}</a>
                 </div>
               </article>
             `;
@@ -633,6 +727,7 @@
           listEl.innerHTML = `<div class="empty-state">선택한 조건에 맞는 보도자료가 없습니다.<br>날짜나 기관 필터를 변경해 보세요.</div>`;
         } else {
           listEl.innerHTML = sections.join("");
+          bindAccordionToggles();
         }
       }
 
