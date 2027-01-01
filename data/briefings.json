@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 17:45 KST",
+  "updated_at": "2027-01-01 18:40 KST",
   "retention_days": 30,
   "days": [
     {
@@ -512,6 +512,26 @@
           "link": "https://opengov.seoul.go.kr/press/list",
           "source": "관련 보도: 마켓인 (Google News)",
           "fetched_at": "2026-12-31 17:44 KST"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "label": "12/24(목)",
+      "items": [
+        {
+          "id": "서울-20261224-60432f9d881d",
+          "agency": "서울특별시",
+          "department": "서울특별시",
+          "title": "'크리스마스까지 3만 호' 시민 약속 지켰다…서울시, 올해 정비사업 3만 1,188호 착공",
+          "summary": "서울특별시(서울특별시) 관련 정비 소식입니다.\n공식 기관 보도자료 출처가 확인된 항목입니다.",
+          "keywords": [
+            "정비"
+          ],
+          "link_type": "direct",
+          "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9Fb21KZjVaS3oycW9fYl96RVdheWxJM0xNMk5lYkcxSUlRNFdpTmJESldxOFVZdzFtSFdlam1oZ3hkbnlGekw0R3NCanJlbGtnVVROSHRSNjdyWWxtdlJ3cTlfOUpWMDBKQWRCZXJLQ3lQMjcx?oc=5",
+          "source": "서울특별시 (Google News·공식)",
+          "fetched_at": "2027-01-01 18:39 KST"
         }
       ]
     },
