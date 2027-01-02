@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02 19:23 KST",
+  "updated_at": "2027-01-02 20:20 KST",
   "retention_days": 30,
   "days": [
     {
@@ -21,6 +21,20 @@
           "link": "https://opengov.seoul.go.kr/press/list",
           "source": "관련 보도: 국민기자뉴스 (Google News)",
           "fetched_at": "2027-01-02 16:41 KST"
+        },
+        {
+          "id": "서울-20270102-7448e67bd7bb",
+          "agency": "서울특별시",
+          "department": "서울특별시 · 톱뉴스",
+          "title": "서울 도시형생활주택·오피스텔 공급 한눈에…서울시, 주택정보 7종으로 확대",
+          "summary": "서울특별시(서울특별시 · 톱뉴스) 관련 주택 소식입니다.\n언론 보도(톱뉴스) 기반 수집 항목으로, 버튼은 서울특별시 공식 보도자료 게시판으로 연결됩니다.",
+          "keywords": [
+            "주택"
+          ],
+          "link_type": "board",
+          "link": "https://opengov.seoul.go.kr/press/list",
+          "source": "관련 보도: 톱뉴스 (Google News)",
+          "fetched_at": "2027-01-02 20:20 KST"
         }
       ]
     },
